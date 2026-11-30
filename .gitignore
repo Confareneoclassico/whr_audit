@@ -1,0 +1,23 @@
+# data: fetched by script (raw) or downloaded under terms that forbid redistribution (restricted)
+data/raw/
+data/restricted/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# LaTeX build files; the protocol PDF is added with git add -f only at the freeze
+prereg/*.aux
+prereg/*.log
+prereg/*.out
+prereg/*.fls
+prereg/*.fdb_latexmk
+prereg/*.synctex.gz
+prereg/*.bbl
+prereg/*.blg
+prereg/*.toc
+prereg/*.pdf
+
+# system
+.DS_Store
