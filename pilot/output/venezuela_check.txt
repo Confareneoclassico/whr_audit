@@ -1,0 +1,22 @@
+cross-section OLS, all 145:           GDP 0.145 soc.sup 4.067 HLE 0.032 freedom 2.792 generos -0.104 corrupt -0.375
+  Venezuela leverage h = 0.361 (mean 0.048), Cook's D = 0.348 (rank 1 of 145)
+cross-section OLS, without Venezuela: GDP 0.230 soc.sup 3.635 HLE 0.027 freedom 2.812 generos -0.092 corrupt -0.329
+cross-section OLS, VEN GDP ~ $8,000:   GDP 0.227 soc.sup 3.661 HLE 0.027 freedom 2.804 generos -0.078 corrupt -0.329
+
+moving the GDP anchor from $89 to $917 shifts every GDP bar by 0.693 and Dystopia to 1.85
+average country vs Dystopia (SA Table 20), share of explained excess:
+  GDP             WHR 1.54 (34%)  ->  0.85 (22%)
+  social support  WHR 1.20 (27%)  ->  1.20 (32%)
+  HLE             WHR 0.61 (14%)  ->  0.61 (16%)
+  freedom         WHR 0.88 (20%)  ->  0.88 (23%)
+  generosity      WHR 0.11 ( 2%)  ->  0.11 ( 3%)
+  corruption      WHR 0.15 ( 3%)  ->  0.15 ( 4%)
+countries whose largest bar is NOT GDP: WHR 13 of 145, corrected anchor 139 of 145
+top 20 countries whose largest bar IS GDP: WHR 20, corrected anchor 1
+
+P(Finland first) under sampling + N(0, tau^2) country error:
+  tau 0.04: 0.994
+  tau 0.06: 0.971
+  tau 0.08: 0.926
+  tau 0.10: 0.869
+  tau 0.12: 0.809

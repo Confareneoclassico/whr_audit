@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{caption}
+\captionsetup[table]{position=top,skip=4pt,font=small}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---------------------------------------------------------------- status
+\newif\iffrozen
+\frozenfalse                            % \frozentrue at the freeze
+\newcommand{\version}{0.1}
+\newcommand{\protdate}{30 November 2026}
+\newcommand{\doi}{[DOI reserved on Zenodo at the freeze]}
+\newcommand{\contactdate}{[date the emails are sent]}
+
+\title{Uncertainty and sensitivity analysis of the World Happiness Report ranking and its six-factor decomposition: preregistered protocol}
+\author{Samuele Lo Piano\\[2pt]
+\small Faculty of Management and Economics, Gdansk University of Technology, Gdansk, Poland\\
+\small Barcelona School of Management, Universitat Pompeu Fabra, Barcelona, Spain\\
+\small ORCID 0000-0002-2625-483X, samuele.lo.piano@pg.edu.pl}
+\date{Version \version, \protdate\iffrozen. \doi\fi}
+
+\begin{document}
+\maketitle
+
+\iffrozen\else
+\begin{center}
+\fcolorbox{gray}{gray!8}{\parbox{0.92\textwidth}{\small Release candidate, not frozen. Open items before the freeze: date of freeze, Zenodo DOI, the date on which the Penn World Table and World Happiness Report teams were contacted (Section~\ref{sec:status}), co-authors, if any. Nothing that Section~\ref{sec:status} lists as not accessed has been opened.}}
+\end{center}
+\fi
+
+\begin{abstract}
+\noindent The World Happiness Report (WHR) ranks countries by the three-year mean of answers to the Cantril ladder question of the Gallup World Poll and explains each score with six factors measured from a hypothetical benchmark country called Dystopia. Its published uncertainty covers sampling error only. This protocol registers an uncertainty and sensitivity analysis that treats the analyst's choices in measuring, aggregating and explaining life evaluations as uncertain inputs and apportions the uncertainty of the ranking and of the decomposition among them. Five experiments are specified: the decomposition (anchor, GDP data, estimator, importance notion), the uncertainty budget of the 2026 ranking (sampling, country-level design error, interview mode, question, pooling window), a measurement multiverse on survey microdata (question, scoring of the ordinal answers, weights, mode), the calibration of design error across surveys, and a conditional analysis of Gallup microdata. Six confirmatory hypotheses are tested on data not accessed at registration: wave 3 of the Global Flourishing Study, the European Social Survey, the joint European Values Study and World Values Survey file and the WHR country-year panel. Exploratory results obtained before registration are disclosed in Appendix~\ref{app:pilot}.
+\end{abstract}
+
+% =====================================================================
+\section{Background and aims}\label{sec:aims}
+
+The WHR ranks countries by the mean answer to the Cantril ladder question, which asks respondents to place their present life on a ladder from 0 (the worst possible life for them) to 10 (the best possible life), pooled over three survey years of the Gallup World Poll (GWP). The 2026 edition ranks 147 countries on the window 2023--2025, with about 1,000 respondents per country and year, and reports 95\% confidence intervals and rank ranges that reflect sampling error \citep{whr2026}. Figure 2.1 of the report splits each country's score into six contributions, one for each of log GDP per head, social support, healthy life expectancy, freedom to make life choices, generosity and perceptions of corruption. Each contribution is the coefficient of a pooled country-year regression (Table 2.1 of the report) multiplied by the country's distance from Dystopia, a hypothetical country with the lowest national value of each factor. The remainder, Dystopia's predicted score plus the country's residual, forms the last bar. The report states that the contributions do not affect the ranking.
+
+Each step of this chain involves choices that a different analyst could reasonably make differently. Life evaluations are ordinal answers whose mean ordering can be reversed by increasing transformations of the scale unless one distribution dominates the other \citep{bondlang2019}. Rankings change with the question asked \citep{barringtonleigh2025,blanchflowerbryson2024} and with its framing \citep{nilsson2024}. Respondents use the scale differently across countries \citep{angelini2014,benjamin2023}. Reported well-being depends on the interview mode \citep{dolankavetsos2016,sarracino2017}, and the GWP changed modes in many countries during the pandemic. The decomposition depends on the benchmark, on the GDP data and on the estimator. These sources have been examined one at a time. None of the studies we know of apportions the uncertainty of the ranking, or of the decomposition, among them.
+
+This study treats the choices as uncertain inputs of a model of the modelling process and propagates them jointly, in the spirit of sensitivity auditing \citep{saltelli2013}. We keep two analyses distinct. The uncertainty analysis (UA) reports the distribution of each output over the runs of an experiment (ranges, percentiles, probabilities). The sensitivity analysis (SA) apportions the variance, or the distribution, of each output among the inputs. The configuration published by the WHR is one point of each experiment. It is reported, but conclusions are stated as they hold across the experiment.
+
+% =====================================================================
+\section{Status of the data and of the work at registration}\label{sec:status}
+
+Table~\ref{tab:data} lists every data source with its status on the date of this version. The exploratory analyses run before registration are archived, with their outputs, in the folder \texttt{pilot/} of the study repository and summarised in Appendix~\ref{app:pilot}. They used only the sources marked as accessed, whose files are pinned by SHA-256 in \texttt{data/pins.sha256} of the repository. The sources marked as not accessed stay unopened until this protocol is frozen and deposited. The WHR country-year panel, if it arrives before the freeze, is stored unopened until then. On \contactdate{} the Penn World Table team and the WHR editors were informed of the Venezuela GDP figure described in Appendix~\ref{app:pilot}, and the WHR editors were asked for the country-year panel behind their Table 2.1.
+
+\begin{table}[ht]
+\centering
+\caption{Data sources and their status at registration.}\label{tab:data}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.1cm} Y >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+Source & Content used & Access & Status \\
+\midrule
+WHR 2026, data for Figure 2.1 & Three-year means of every edition since 2012 with whiskers; the six contributions for editions 2020--2026 & public & accessed, analysed \\
+WHR 2026 report and Statistical Appendix & Table 2.1 coefficients, Table 20, GDP per head by country & public & accessed, read \\
+WHR reports and appendices 2020--2025 & Table 2.1 coefficients of each edition & public & not read \\
+Gallup, Country Data Set Details (February 2026) & Interview mode, fieldwork dates and sample sizes by country and year & public & accessed, rows of the top countries read \\
+Penn World Table 11.0 and 10.01, through FRED and ALFRED & Real GDP, population and price levels of Venezuela, Yemen and Finland & public & accessed \\
+IMF World Economic Outlook, through the IMF DataMapper & GDP per head at PPP, real growth and population of Venezuela & public & accessed (Venezuela only) \\
+Global Flourishing Study (GFS), waves 1 and 2, non-sensitive & Ladder, life satisfaction, happiness, weights, mode, country & open & accessed, analysed \\
+GFS wave 3, non-sensitive & Same items & GFS Registry & not accessed \\
+European Social Survey (ESS), rounds 9--11 & Life satisfaction, happiness, weights, design, mode & registration & not accessed \\
+Joint EVS/WVS 2017--2022 & Life satisfaction (1--10), weights & registration & not accessed \\
+WHR country-year panel (Table 2.1 data) & Ladder, six factors, affect, ladder SD & requested & not received \\
+GWP microdata & Respondent-level ladder, mode, weights & institutional licence & not available \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Research questions and hypotheses}\label{sec:rq}
+
+The study addresses five research questions.
+RQ1. How uncertain are the ranks of the WHR 2026, in particular at the top, once non-sampling sources are propagated together with sampling error?
+RQ2. Which of these sources (sampling, country-level design error, interview mode, question, pooling window) drive that uncertainty?
+RQ3. In the same respondents, how much do country rankings depend on the question asked and on how the ordinal answers are scored?
+RQ4. How large is the country-level non-sampling error of national means of life evaluation, as estimated by comparing surveys that ask the same or similar questions?
+RQ5. How much do the Figure 2.1 contributions, and the importance they suggest for the six factors, depend on the benchmark, on the GDP data, on the estimator and on the notion of importance?
+
+Six confirmatory hypotheses are tested on data not accessed at registration. All are directional. Their pilot counterparts on GFS waves 1 and 2 are disclosed in Appendix~\ref{app:pilot}, and the thresholds were set on substantive grounds stated with each hypothesis. Decisions use a family-wise level of 5\% with a Bonferroni correction over the six hypotheses, hence intervals at the $1-0.05/6 \approx 99.17\%$ level (Section~\ref{sec:inference}).
+
+\paragraph{H1 (question, GFS wave 3).} The Spearman correlation between country means of the ladder (WB\_TODAY) and country means of life satisfaction (LIFE\_SAT), computed on the same respondents with the cross-sectional weights of wave 3, is below 0.90. A correlation of 0.90 or more would mean that the two questions order the countries in essentially the same way. Pilot: 0.58 (wave 1) and 0.77 (wave 2).
+
+\paragraph{H2 (scoring, GFS wave 3).} More than half of the pairs of countries adjacent in the wave 3 ladder ranking have weighted response distributions that cross, that is, neither first-order stochastically dominates the other. For such a pair some increasing transformation of the 0--10 scale reverses the order of the means \citep{bondlang2019}. Pilot: 22 of 22 adjacent pairs (wave 1) and 20 of 22 (wave 2).
+
+\paragraph{H3 (design error, GFS wave 3 against WHR 2026).} The country-level non-sampling error $\tau$ of national ladder means exceeds 0.10 ladder points, with $\tau$ estimated as in Section~\ref{sec:expD} from the differences between GFS wave 3 and WHR 2026 means of the same question. A value of 0.10 is about twice the typical sampling standard error of a WHR country mean (0.03 to 0.05) and is close to the level at which, in the pilot, the probability that Finland ranks first falls below 0.9. Pilot: 0.36 (wave 1) and 0.40 (wave 2).
+
+\paragraph{H4 (ranking, Experiment B).} Over Experiment B, the probability that Finland ranks first in the WHR 2026 is below 0.95. The WHR's own rank range for Finland, which reflects sampling error, is 1--1.
+
+\paragraph{H5 (apportionment, Experiment B).} For Finland's rank, the total-order index of the sampling factor is smaller than the largest total-order index among the non-sampling factors.
+
+\paragraph{H6 (estimator, conditional on the WHR panel).} Replacing Venezuela's GDP per head by the IMF value raises the coefficient of log GDP per head in the specification of Table 2.1, column 1. The pilot found the cross-sectional slope rising from 0.145 to 0.230 when Venezuela is dropped. H6 is tested only if the panel is received by the deadline of Section~\ref{sec:contingencies}.
+
+% =====================================================================
+\section{Data and variables}\label{sec:data}
+
+\paragraph{WHR 2026.} From the data for Figure 2.1: country, ladder mean $m_c$ for 2023--2025, upper and lower whiskers, the six contributions $E_{ck}$ and Dystopia plus residual. The sampling standard error is taken as $s_c=(\text{upper}-\text{lower})/(2\times1.96)$. The 145 countries with all six contributions enter Experiment A. Because $E_{ck}=\beta_k(x_{ck}-x_k^{D})$, dividing by the published coefficient recovers each factor up to a constant, $\tilde x_{ck}=E_{ck}/\beta_k$, which is all that slopes, variances and alternative benchmarks require. The three-year means of earlier editions enter the windows of Experiment B and the mode model of Experiment D.
+
+\paragraph{Interview mode.} From Gallup's Country Data Set Details (February 2026 version), each country-year is coded as face-to-face, telephone (landline, mobile or both) or web, with the subsample sizes of mixed-mode years (for instance the web subsamples of 2023). For any window the shares of telephone and web interviews are the interview-weighted shares over its years.
+
+\paragraph{GDP.} The WHR 2026 values (Penn World Table 11.0, expenditure-side real GDP over population, \citealp{pwt2015}) and, for Venezuela, the IMF World Economic Outlook as served by the IMF DataMapper on 30 November 2026: GDP per head at PPP in 2021 (PPPPC, which in that year is in 2021 international dollars), carried forward with real GDP growth (NGDP\_RPCH) and population (LP). The logarithm is averaged over 2023--2025, which gives about \$7,200 per head.
+
+\paragraph{GFS.} The Global Flourishing Study \citep{gfs2026}: WB\_TODAY (ladder), LIFE\_SAT (life satisfaction) and HAPPY (happiness), all on 0--10, with codes $-98$, 98, 99 and blanks treated as missing, the cross-sectional annual weight of the wave, STRATA, PSU, MODE\_ANNUAL and COUNTRY (23 codes), with the wave 3 names given by its codebook. A country and item enter only with at least 300 valid answers in the wave. Missing answers are dropped item by item (no imputation). There are no outliers on a bounded scale and none are removed.
+
+\paragraph{ESS.} Rounds 9 to 11 of the integrated files: stflife and happy (0--10, codes 77, 88, 99 missing), the analysis weight, stratum, PSU and, in round 10, the mode of each interview.
+
+\paragraph{EVS/WVS.} The joint 2017--2022 file: life satisfaction (1--10) and the weight supplied, used in Experiment C only (no ladder item).
+
+\paragraph{Country groups.} WHR regions as in the report. High-income countries are those so classified by the World Bank for fiscal year 2026.
+
+% =====================================================================
+\section{Experiments}\label{sec:experiments}
+
+\subsection{Experiment A: the decomposition}\label{sec:expA}
+
+The model recomputes, for each configuration, the contribution of factor $k$ to country $c$ as $\beta_k(\tilde x_{ck}-a_k)$, where $a_k$ is the anchor, and the anchor's predicted score as the remainder. Table~\ref{tab:A} lists the inputs.
+
+\begin{table}[ht]
+\centering
+\caption{Inputs of Experiment A (decomposition, WHR 2026).}\label{tab:A}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} Y >{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+Input & Levels & Note \\
+\midrule
+A1 Anchor statistic & minimum (the WHR's Dystopia); 5th percentile; median; mean & over the countries ranked in 2026, under the GDP data of A2 \\
+A2 GDP data & as published (Venezuela \$89); Venezuela at the IMF value (about \$7,200); Venezuela excluded & Section~\ref{sec:data} \\
+A3 Coefficients & Table 2.1 column 1 as published; OLS on the 2023--2025 cross-section; Huber M-estimator on the same; pooled OLS with year effects on the panel; the same with region effects & the last two only if the panel is received \\
+A4 Importance notion & mean contribution share relative to the anchor; Shapley effects of the fitted linear predictor \citep{owen2014,song2016}; LMG shares of $R^2$ \citep{lmg1980} & acts on YA3 and YA4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Outputs: YA1, the share of GDP in the average country's explained excess over the anchor (the quantity of Table 20 of the WHR 2026 Statistical Appendix); YA2, the number of top-20 countries whose largest contribution is GDP; YA3, the Kendall distance between the importance order of the six factors and the order published in that Table 20; YA4, the indicator that GDP is the most important factor; YA5, the anchor's predicted score (Dystopia's 1.16 in the published configuration). The design is the full factorial (108 configurations, 180 with the panel). UA: the distribution of each output over the factorial. SA: first-order and total-order indices computed exactly from the factorial with equal weights. Shapley effects use the Gaussian closed form on the empirical covariance of $\tilde x$, with a nearest-neighbour given-data estimator as a check. A descriptive companion reports, for each edition from 2020 to 2026, the country that sets each anchor and its distance from the next country, using the coefficients printed in each edition's Table 2.1.
+
+\subsection{Experiment B: uncertainty budget of the 2026 ranking}\label{sec:expB}
+
+The score of country $c$ in a run is $m_c^{(w)}+\varepsilon_c+u_c-\delta_c+q_c$: the window mean, a sampling draw, a country-level design error, a mode adjustment and a question offset. The 147 countries are ranked by this score. Table~\ref{tab:B} lists the inputs.
+
+\begin{table}[ht]
+\centering
+\caption{Inputs of Experiment B (ranking of the WHR 2026).}\label{tab:B}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y >{\raggedright\arraybackslash}p{4.3cm}}
+\toprule
+Input & Levels or range & Note \\
+\midrule
+B1 Sampling realisation & seed & $\varepsilon_c\sim N(0,s_c^2)$, independent across countries \\
+B2 Calibration of $\tau$ & GFS wave 3, all countries; GFS wave 3, high-income countries; ESS round 11 against WHR 2026 & Experiment D \\
+B3 Position of $\tau$ & $U(0,1)$ & $\tau=\tau_{lo}+\text{B3}\,(\tau_{hi}-\tau_{lo})$ within the 95\% interval of B2's estimate \\
+B4 Error structure & independent; correlation 0.5 within interview-mode groups; correlation 0.5 within WHR regions & $u_c=\tau(\sqrt{\rho}\,g_{G(c)}+\sqrt{1-\rho}\,z_c)$ \\
+B5 Realisation of errors & seed & draws $z$, $g$, the mode effects and the offsets of countries outside the GFS \\
+B6 Interview mode & as fielded; adjusted to a face-to-face equivalent & $\delta_c$ from the effects of Experiment D \\
+B7 Question & ladder; life-satisfaction equivalent & $q_c$ from GFS offsets (below) \\
+B8 Pooling window & 3 years (2023--2025, published); 6 years with equal weights (2020--2025); 6 years with weights 2/3 and 1/3 & 1, 2, 4 and 5 years added if the panel is received \\
+B9 Dummy & $U(0,1)$ & inert \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The question offset $q_c$ is the mean difference between life satisfaction and ladder means over GFS waves 1--3 for the 23 GFS countries. For any other country it is drawn from a normal distribution with the mean and the between-country standard deviation of the offsets in its WHR region, or of all GFS countries for a region without one. Outputs: YB1, Finland's rank; YB2, the indicator that Finland ranks first; YB3, the Kendall $\tau_b$ between the run's ranking and the published one; YB4, the number of countries entering or leaving the top ten; YB5, the vector of ranks of the published top ten. The design is a scrambled Sobol' sequence with the scheme of \citet{saltelli2010}, $N=2^{13}$ base points and 11 matrices ($90{,}112$ rankings), doubled up to $2^{15}$ if the convergence criteria of Section~\ref{sec:estimators} fail. Categorical inputs take equiprobable levels and seeds are mapped from the unit interval. UA: probabilities of first place, 95\% rank intervals, distributions of YB3 and YB4. SA: first-order and total-order indices for YB1, YB3 and YB4, the moment-independent index of \citet{borgonovo2007} for YB2, and optimal-transport (Wasserstein-2) indices for YB5.
+
+\subsection{Experiment C: measurement multiverse on microdata}\label{sec:expC}
+
+For each dataset and run, country scores are a statistic of the transformed answers, computed with the chosen weights, and countries are ranked by them. Table~\ref{tab:C} lists the inputs.
+
+\begin{table}[ht]
+\centering
+\caption{Inputs of Experiment C (GFS wave 3, ESS rounds 9--11, EVS/WVS).}\label{tab:C}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} Y >{\raggedright\arraybackslash}p{4.3cm}}
+\toprule
+Input & Levels or range & Note \\
+\midrule
+C1 Question & ladder; life satisfaction; happiness & as available (EVS/WVS: life satisfaction only) \\
+C2 Statistic & mean; median, interpolated within the median category; share at 7 or above; one minus the share at 4 or below & \\
+C3 Transformation & $c\sim U(-3,3)$ & $f_c(x)=(e^{cx/10}-1)/(e^{c}-1)$, identity at $c=0$; inert for the median and the shares \\
+C4 Weights & as supplied; none; trimmed at the 1st and 99th percentiles and rescaled & \\
+C5 Mode & as observed; each country's dominant mode only & GFS, ESS round 10 \\
+C6 Round & ESS rounds 9, 10, 11 & GFS: wave 3 only in the confirmatory run \\
+C7 Dummy & $U(0,1)$ & inert \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Outputs: YC1, the Spearman correlation between the run's ranking and the WHR 2026 ranking of the same countries; YC2, the vector of country ranks; YC3, the indicator that the run's top country is the WHR's top country within the set; YC4, the number of pairwise reversals relative to the dataset's reference ranking (ladder mean for the GFS, life-satisfaction mean otherwise). Design: Sobol' scheme with $N=2^{12}$ per dataset. UA and SA as in Experiment B. A secondary run pools GFS waves 1--3 with the wave as an input and is exploratory, since waves 1 and 2 were seen.
+
+\subsection{Experiment D: calibration of design error and mode effects}\label{sec:expD}
+
+D1. For the GFS countries, $d_c$ is the wave 3 ladder mean minus the WHR 2026 mean, with sampling variance $v_c$ the sum of the GFS design-based variance (bootstrap of PSUs within strata) and $s_c^2$. The between-country variance $\sigma^2$ of $d_c$ is estimated with the DerSimonian--Laird estimator \citep{dersimonian1986} and its interval with the Q-profile method \citep{viechtbauer2007}. With independent design errors of equal size in the two surveys, $\tau=\sigma/\sqrt2$. Estimates are reported for all countries (used for H3) and for the high-income ones. D2. The same with ESS round 11 life satisfaction against the WHR 2026 ladder, a comparison that also contains the question effect. D3. Mode effects are estimated on the panel of three-year means of the WHR 2026 file (country $c$, edition $e$) as $m_{ce}=\alpha_c+\gamma_{r(c)e}+\beta_{\text{tel}}\,p^{\text{tel}}_{ce}+\beta_{\text{web}}\,p^{\text{web}}_{ce}+\epsilon_{ce}$, with country effects, region-by-edition effects, the window shares of telephone and web interviews, and standard errors clustered by country. D4 is in Experiment E. The calibrations feed B2, B3 and B6. If GFS wave 3 is not available by the deadline, D1 uses waves 1 and 2 for calibration only, and H3 is not tested.
+
+\subsection{Experiment E: Gallup microdata (conditional)}\label{sec:expE}
+
+If GWP microdata become available, E1 estimates the web effect from the 2023 web subsamples in 26 high-income countries, within country and year, reweighted for age, sex and education. E2 repeats H2 and the scoring inputs of Experiment C on the GWP answers of the 2023--2025 window. E3 re-estimates Table 2.1 with the corrected GDP data if the panel is not otherwise received. Licensed data are analysed on the author's machine and not shared.
+
+% =====================================================================
+\section{Estimators and computation}\label{sec:estimators}
+
+First-order indices use the estimator of \citet{saltelli2010} and total-order indices that of \citet{jansen1999}. Intervals are percentile bootstrap intervals over the base sample (1,000 replicates). A dummy input in every experiment sets the screening threshold: an input is influential for an output when the lower bound of its total-order interval exceeds the upper bound of the dummy's. Convergence follows \citet{sarrazin2016}: screening, ranking and interval-width criteria (width at most 0.05) compared between $N$ and $N/2$. Moment-independent indices follow \citet{borgonovo2007}. Optimal-transport indices use the exact one-dimensional Wasserstein-2 distance between empirical distributions. The software is Python 3.11 with NumPy, SciPy, pandas, statsmodels and SALib \citep{salib2017}. Seeds are fixed in the code. The repository is \texttt{whr\_audit} (private until publication). The code is deposited on Zenodo before any confirmatory result is computed, and its environment is locked.
+
+% =====================================================================
+\section{Inference criteria and decision rules}\label{sec:inference}
+
+Each hypothesis is decided at the Bonferroni-adjusted level, with intervals at 99.17\%. H1 holds if the upper bound of the bootstrap interval of the Spearman correlation (PSUs within strata, 1,000 replicates) is below 0.90. H2 holds if more than half of the adjacent pairs cross, a pair crossing when the lower bounds of both $\max_k[F_i(k)-F_j(k)]$ and $\max_k[F_j(k)-F_i(k)]$, at the 0.42\% level each ($0.05/12$), are positive, with $F$ the weighted distribution functions over the answers 0 to 9 and bootstrap as for H1. H3 holds if the lower bound of the Q-profile interval of $\sigma^2$ exceeds $2\times0.10^2$. H4 holds if the upper bound of the bootstrap interval of P(Finland first) is below 0.95. H5 holds if the bootstrap interval of the difference between the largest non-sampling total-order index and that of B1 lies above zero. H6 holds if the cluster bootstrap interval (by country) of the change in the coefficient lies above zero. Every hypothesis is reported, whatever its outcome. Analyses not specified here are labelled exploratory.
+
+% =====================================================================
+\section{Contingencies and deviations}\label{sec:contingencies}
+
+If the WHR panel, GFS wave 3 or GWP microdata are not available by 31 January 2027, the analyses that need them are dropped as stated above and the others proceed. If a model does not converge or a country lacks a level (for instance no interview in a mode), that run uses the remaining countries and the event is reported. Any deviation from this protocol is recorded, with its date and reason, in \texttt{DEVIATIONS.md} of the repository before the affected results are computed wherever possible, and listed in the paper.
+
+% =====================================================================
+\section{Timeline, data use and ethics}\label{sec:timeline}
+
+The protocol is frozen and deposited on Zenodo, then attached to a registration in the Global Flourishing Study Registry, which also requests wave 3. Analyses start after both and after the code deposit, with a preprint planned for the first quarter of 2027. All data are anonymised secondary data. No sensitive GFS variable is requested. GFS wave 3, until it is public, and any licensed GWP data are analysed on the author's machine and shared only with contributors named in the registration. Exploratory analyses beyond this protocol may be registered later as amendments.
+
+% =====================================================================
+\appendix
+\section{Results obtained before registration}\label{app:pilot}
+
+These analyses were run on 29 and 30 November 2026 and are archived in \texttt{pilot/}. They are exploratory and are not tested again as hypotheses, except through the new data named in Section~\ref{sec:rq}.
+
+\paragraph{Decomposition.} The WHR 2026 Statistical Appendix lists Venezuela's GDP per head at \$89 and Yemen's at \$917. Both equal Penn World Table 11.0 expenditure-side real GDP over population for 2023 (\$89.3 and \$917). In that release Venezuela's price level of output-side GDP is 17.6 in 2017 and 31.6 in 2023 relative to the United States in 2021, and PWT 10.01 shows the same break from 2017 (\$381 per head). The IMF series of Section~\ref{sec:data} give about \$7,200 per head in 2021 international dollars over 2023--2025. Venezuela sets Dystopia's GDP 0.692 ladder points below Yemen. Holding the published coefficients fixed, Yemen as the floor would raise Dystopia from 1.16 to 1.85, shorten every GDP bar by 0.69, make GDP the largest contribution for 1 of the top 20 countries instead of 20 and for 6 of 145 instead of 132, and lower the GDP share of the average country's explained excess in Table 20 from 34\% to 22\% (social support 32\%, freedom 23\%). Venezuela has set the GDP floor since WHR 2022, 0.53 to 0.69 points below the next country, whereas in 2020 and 2021 Burundi did so 0.04 and 0.11 points below. In the 2023--2025 cross-section Venezuela has the largest Cook's distance (0.35, leverage 0.36 against a mean of 0.05), and dropping it raises the slope of log GDP from 0.145 to 0.230. Against the median of each factor instead of Dystopia, Finland's order of contributions turns from GDP, social support, freedom, health, corruption, generosity into corruption, GDP, social support, health, freedom, generosity (corruption from 8\% to 24\% of Finland's explained excess). GDP, health and social support correlate at 0.53 to 0.70, first-order indices of the linear predictor sum to 2.81 and total-order ones to 0.17, Shapley effects put GDP first (30\%) and LMG puts social support first. The mean residual is $+0.62$ in 19 Latin American countries, $-0.26$ in 5 East Asian ones and $-0.08$ elsewhere.
+
+\paragraph{Ranking.} Independent normal draws from the published whiskers reproduce the WHR's rank ranges at the top (Finland 1--1, Iceland and Denmark 2--4, Sweden to the Netherlands 5--8) and give narrower ranges further down. Finland leads by 0.224, 3.8 standard errors of the difference. Adding an independent country-level error with standard deviation $\tau$ gives P(Finland first) of 0.985, 0.870, 0.725, 0.603, 0.442 and 0.261 at $\tau$ of 0.05, 0.10, 0.15, 0.20, 0.30 and 0.50, and a mean width of the 95\% rank intervals of the top ten of 3.5, 8.5 and 17.8 places at 0, 0.10 and 0.20.
+
+\paragraph{Mode.} Costa Rica and Mexico were interviewed face to face up to 2019 and from 2022 and by telephone in 2020 and 2021. Their lowest ranks (23rd and 46th) fall in the editions whose windows contain both telephone years. In 2023 Gallup added web subsamples of about 200 interviews in 26 high-income countries and territories, among them Finland (210 of 1,011) and Denmark (208 of 1,008), not Iceland, which leads Denmark by 0.001 in 2026.
+
+\paragraph{GFS waves 1 and 2.} The Spearman correlation between country means of the ladder and of life satisfaction is 0.58 (wave 1) and 0.77 (wave 2), and between ladder and happiness 0.67 and 0.89. Of the pairs adjacent in the ladder ranking, 22 of 22 (wave 1) and 20 of 22 (wave 2) cross at the 5\% level per pair, with a respondent bootstrap of 300 replicates. GFS minus WHR ladder gaps have means $+0.43$ (wave 1 against WHR 2025) and $+0.27$ (wave 2 against WHR 2026) and raw standard deviations 0.53 and 0.59. The DerSimonian--Laird estimate gives $\tau=0.36$ and 0.40 for all 23 countries, and 0.18 and 0.32 for nine high-income countries (Hong Kong excluded in the pilot, included under the definition of Section~\ref{sec:data}). With $\tau$ of 0.16, 0.27 and 0.37, P(Finland first) is 0.70, 0.48 and 0.36.
+
+% =====================================================================
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}\small
+
+\bibitem[Angelini et al.(2014)]{angelini2014} Angelini, V., Cavapozzi, D., Corazzini, L., Paccagnella, O. (2014). Do Danes and Italians rate life satisfaction in the same way? Using vignettes to correct for individual-specific scale biases. Oxford Bulletin of Economics and Statistics 76(5), 643--666.
+
+\bibitem[Barrington-Leigh(2025)]{barringtonleigh2025} Barrington-Leigh, C. (2025). Are international happiness rankings reliable? arXiv:2509.06867.
+
+\bibitem[Benjamin et al.(2023)]{benjamin2023} Benjamin, D. J., Cooper, K., Heffetz, O., Kimball, M. S., Zhou, J. (2023). Adjusting for scale-use heterogeneity in self-reported well-being. NBER Working Paper 31728.
+
+\bibitem[Blanchflower and Bryson(2024)]{blanchflowerbryson2024} Blanchflower, D. G., Bryson, A. (2024). Wellbeing rankings. Social Indicators Research.
+
+\bibitem[Bond and Lang(2019)]{bondlang2019} Bond, T. N., Lang, K. (2019). The sad truth about happiness scales. Journal of Political Economy 127(4), 1629--1640.
+
+\bibitem[Borgonovo(2007)]{borgonovo2007} Borgonovo, E. (2007). A new uncertainty importance measure. Reliability Engineering and System Safety 92(6), 771--784.
+
+\bibitem[DerSimonian and Laird(1986)]{dersimonian1986} DerSimonian, R., Laird, N. (1986). Meta-analysis in clinical trials. Controlled Clinical Trials 7(3), 177--188.
+
+\bibitem[Dolan and Kavetsos(2016)]{dolankavetsos2016} Dolan, P., Kavetsos, G. (2016). Happy talk: mode of administration effects on subjective well-being. Journal of Happiness Studies 17(3), 1273--1291.
+
+\bibitem[Feenstra et al.(2015)]{pwt2015} Feenstra, R. C., Inklaar, R., Timmer, M. P. (2015). The next generation of the Penn World Table. American Economic Review 105(10), 3150--3182.
+
+\bibitem[GFS(2026)]{gfs2026} Global Flourishing Study (2026). Waves 1--3 data and documentation. Center for Open Science, doi:10.17605/OSF.IO/3JTZ8.
+
+\bibitem[Helliwell et al.(2026)]{whr2026} Helliwell, J. F., Layard, R., Sachs, J. D., De Neve, J.-E., Aknin, L. B., Wang, S. (Eds.) (2026). World Happiness Report 2026. Wellbeing Research Centre, University of Oxford.
+
+\bibitem[Herman and Usher(2017)]{salib2017} Herman, J., Usher, W. (2017). SALib: an open-source Python library for sensitivity analysis. Journal of Open Source Software 2(9), 97.
+
+\bibitem[Jansen(1999)]{jansen1999} Jansen, M. J. W. (1999). Analysis of variance designs for model output. Computer Physics Communications 117(1--2), 35--43.
+
+\bibitem[Lindeman et al.(1980)]{lmg1980} Lindeman, R. H., Merenda, P. F., Gold, R. Z. (1980). Introduction to Bivariate and Multivariate Analysis. Scott, Foresman, Glenview.
+
+\bibitem[Nilsson et al.(2024)]{nilsson2024} Nilsson, A. H., Eichstaedt, J. C., Lomas, T., Schwartz, A., Kjell, O. (2024). The Cantril Ladder elicits thoughts about power and wealth. Scientific Reports 14.
+
+\bibitem[Owen(2014)]{owen2014} Owen, A. B. (2014). Sobol' indices and Shapley value. SIAM/ASA Journal on Uncertainty Quantification 2(1), 245--251.
+
+\bibitem[Saltelli et al.(2010)]{saltelli2010} Saltelli, A., Annoni, P., Azzini, I., Campolongo, F., Ratto, M., Tarantola, S. (2010). Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index. Computer Physics Communications 181(2), 259--270.
+
+\bibitem[Saltelli et al.(2013)]{saltelli2013} Saltelli, A., Guimar\~aes Pereira, \^A., van der Sluijs, J. P., Funtowicz, S. (2013). What do I make of your latinorum? Sensitivity auditing of mathematical modelling. International Journal of Foresight and Innovation Policy 9(2/3/4), 213--234.
+
+\bibitem[Sarracino et al.(2017)]{sarracino2017} Sarracino, F., Riillo, C. F. A., Mikucka, M. (2017). Comparability of web and telephone survey modes for the measurement of subjective well-being. Survey Research Methods 11(2).
+
+\bibitem[Sarrazin et al.(2016)]{sarrazin2016} Sarrazin, F., Pianosi, F., Wagener, T. (2016). Global sensitivity analysis of environmental models: convergence and validation. Environmental Modelling and Software 79, 135--152.
+
+\bibitem[Song et al.(2016)]{song2016} Song, E., Nelson, B. L., Staum, J. (2016). Shapley effects for global sensitivity analysis: theory and computation. SIAM/ASA Journal on Uncertainty Quantification 4(1), 1060--1083.
+
+\bibitem[Viechtbauer(2007)]{viechtbauer2007} Viechtbauer, W. (2007). Confidence intervals for the amount of heterogeneity in meta-analysis. Statistics in Medicine 26(1), 37--52.
+
+\end{thebibliography}
+\end{document}

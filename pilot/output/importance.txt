@@ -1,0 +1,26 @@
+
+Venezuela GDP as published ($89)
+  sum of first-order 2.81, sum of total 0.17
+  factor           mean bar   Shapley    LMG/R2
+  GDP                   34%       30%       22%
+  social support        27%       27%       34%
+  HLE                   14%       23%       18%
+  freedom               20%       12%       20%
+  generosity             2%        1%        0%
+  corruption             3%        8%        5%
+  order by mean bar  GDP > social support > freedom > HLE > corruption > generosity
+  order by Shapley   GDP > social support > HLE > freedom > corruption > generosity
+  order by LMG       social support > GDP > freedom > HLE > corruption > generosity
+
+Venezuela GDP at an IMF-order value (~$8,000)
+  sum of first-order 2.88, sum of total 0.14
+  factor           mean bar   Shapley    LMG/R2
+  GDP                   22%       30%       26%
+  social support        32%       27%       32%
+  HLE                   16%       23%       17%
+  freedom               23%       12%       20%
+  generosity             3%        1%        0%
+  corruption             4%        8%        5%
+  order by mean bar  social support > freedom > GDP > HLE > corruption > generosity
+  order by Shapley   GDP > social support > HLE > freedom > corruption > generosity
+  order by LMG       social support > GDP > freedom > HLE > corruption > generosity

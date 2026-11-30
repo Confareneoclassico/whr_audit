@@ -1,0 +1,7 @@
+# versions used for the pilot (Python 3.13.18); the analysis environment is locked before the code deposit
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+openpyxl==3.1.5
+xlrd==2.0.2
+statsmodels==0.15.0

@@ -1,0 +1,12 @@
+
+=== wave 1: 23 countries
+H1 pilot: Spearman(ladder, life satisfaction) = 0.58; Spearman(ladder, happiness) = 0.67
+H2 pilot: adjacent pairs whose distributions cross significantly: 22 of 22 (1.00); all pairs crossing at point estimates: 0.77
+H3 pilot (all, k=23): between-country SD of gaps 0.51, tau = SD/sqrt(2) = 0.36, mean gap +0.43
+H3 pilot (high income w/o Hong Kong, k=9): between-country SD of gaps 0.25, tau = SD/sqrt(2) = 0.18, mean gap +0.02
+
+=== wave 2: 23 countries
+H1 pilot: Spearman(ladder, life satisfaction) = 0.77; Spearman(ladder, happiness) = 0.89
+H2 pilot: adjacent pairs whose distributions cross significantly: 20 of 22 (0.91); all pairs crossing at point estimates: 0.72
+H3 pilot (all, k=23): between-country SD of gaps 0.56, tau = SD/sqrt(2) = 0.40, mean gap +0.27
+H3 pilot (high income w/o Hong Kong, k=9): between-country SD of gaps 0.45, tau = SD/sqrt(2) = 0.32, mean gap -0.15
