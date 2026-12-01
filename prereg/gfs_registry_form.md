@@ -2,6 +2,10 @@
 
 Answers for the single template of the Global Flourishing Study Registry (osf.io/registries/gfs, "Add a Registration"), field by field, in the order of the GFS Guide to Preregistration (Waves 1, 2 & 3). Paste the text under each heading. Fields that ask for a choice give the option to select. The registration is submitted after the protocol is frozen and published on Zenodo, so that its PDF can be attached and its DOI cited (see the end of this file).
 
+## Where to click
+
+Sign in to OSF (osf.io) with the PG e-mail, so that the university can appear among the affiliated institutions, open the Global Flourishing Study Registry (osf.io/registries/gfs) and click Add a Registration in the navigation bar. Choose the only template (waves 1, 2 and 3) and click Create draft. The form saves itself every few seconds, so the draft can be filled in before the freeze and completed after it. Paste the answers below field by field. The title cannot be edited once the registration is confirmed, and changing an attachment before registering can make the registration fail, so attach only the frozen PDF, in the section Other, after the Zenodo record is published. Then click Register, choose to make the registration public immediately (this creates its DOI) and submit. The registration stays pending until every administrator approves it or 48 hours pass. COS staff then review it and, if they accept it, send view-only links to the wave 3 data through the OSF account.
+
 ## Metadata
 
 ### Title
@@ -104,7 +108,7 @@ A run of the companion experiment pooling waves 1 to 3 with the wave as an input
 
 ### Additional information
 
-Disclosure of prior access. The open GFS waves 1 and 2 (non-sensitive, global file gfs_all_countries_wave2.csv, osf.io/c8hbk) were downloaded on 30 November 2026. On them we computed weighted country means of WB_TODAY, LIFE_SAT and HAPPY, the shares of interview modes and the fieldwork years per country, the Spearman correlations between items, the crossing of adjacent distributions and the gaps to the World Happiness Report means. These results are disclosed in Appendix A of the attached protocol and archived with their code. Wave 3 has not been accessed. The study also uses public World Happiness Report and Penn World Table data already analysed, also disclosed in the protocol. Wave 3 data will be analysed on the administrator's machine and shared only with contributors named here until they are public. Protocol: [Zenodo DOI]. Code repository: Confareneoclassico/whr_audit (private until publication, then archived on Zenodo).
+Disclosure of prior access. The open GFS waves 1 and 2 (non-sensitive, global file gfs_all_countries_wave2.csv, osf.io/c8hbk) were downloaded on 30 November 2026. On them we computed weighted country means of WB_TODAY, LIFE_SAT and HAPPY, the shares of interview modes and the fieldwork years per country, the Spearman correlations between items, the crossing of adjacent distributions and the gaps to the World Happiness Report means. These results are disclosed in Appendix A of the attached protocol and archived with their code. Wave 3 has not been accessed. The study also uses public World Happiness Report and Penn World Table data already analysed, also disclosed in the protocol. Wave 3 data will be analysed on the administrator's machine and shared only with contributors named here until they are public. Protocol: [Zenodo DOI]. Code repository: Confareneoclassico/whr_audit, private until the paper is submitted. The analysis code is deposited on Zenodo before any confirmatory result, with its files restricted until submission.
 
 ### Additional documents
 
