@@ -1,6 +1,6 @@
 # Data registry
 
-Status on 30 November 2026. Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (37 files). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
+Status on 1 December 2026. Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (38 files, the World Bank classification added on 1 December). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
 
 ## Public sources fetched by script (data/raw/)
 
@@ -11,21 +11,31 @@ Status on 30 November 2026. Files fetched by `scripts/00_fetch_public.py` are pi
 | Global Flourishing Study, waves 1-2 non-sensitive global file, osf.io/c8hbk | gfs_all_countries_wave2.csv, GFS_codebook_wave2.pdf | open, cite doi:10.17605/OSF.IO/3JTZ8 | pilot (seen), question offsets, exploratory pooled run of the companion experiment |
 | Penn World Table 11.0 through FRED, 10.01 through ALFRED (vintage 2025-10-01) | ten CSV series (Venezuela, Yemen, Finland) | CC BY 4.0 (PWT) | origin of the $89 |
 | IMF World Economic Outlook through the IMF DataMapper, accessed 30 November 2026 | PPPPC, NGDP_RPCH, LP for Venezuela (JSON) | free with attribution | Venezuela's GDP per head (input X10) |
+| World Bank, historical income classifications (OGHIST.xlsx), fetched 1 December 2026 | column FY26 of the sheet Country Analytical History | CC BY 4.0 (World Bank data) | high-income subsets (input X2 and calibration). The file gains a column every July, so its pin holds for the version of 1 December 2026 |
 
 Venezuela's IMF-based GDP per head in 2021 international dollars: 2021 level from PPPPC (5,453), carried forward with real growth and population: 6,281 (2022), 6,619 (2023), 7,181 (2024), 7,797 (2025). Geometric mean 2023-2025: 7,183 (log 8.879), against the WHR's $89 (log 4.49).
+
+WHR regions are not in the 2022-2026 files. They come from the column Regional indicator of the 2020 and 2021 Figure 2.1 files, which match 131 of the 147 countries of 2026 by name and 13 more once names are harmonised (for instance Czech Republic and Czechia). Belize, Oman and Somalia, absent from both files, are assigned to Latin America and Caribbean, Middle East and North Africa, and Sub-Saharan Africa.
 
 ## Sources downloaded by hand (data/restricted/, not tracked)
 
 | Source | Where | Access | Status |
 |---|---|---|---|
 | GFS wave 3, non-sensitive global | link sent by COS after the GFS registration is accepted | GFS Registry preregistration | not accessed; analysed on Sam's machine only, private to the registration's contributors until public |
-| European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country documentation page) | ess.sikt.no (Data Portal) | free registration | registered 1 December 2026, download started, not opened |
-| Joint EVS/WVS 2017-2022 | GESIS (ZA7505) or worldvaluessurvey.org | free registration | not accessed |
+| European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country-specific file, country documentation page) | ess.sikt.no (Data Portal) | free registration | downloaded 1 December 2026 except the Czechia file, archives not extracted (log below) |
+| Joint EVS/WVS 2017-2022, version 5.0 | GESIS (ZA7505) or worldvaluessurvey.org | free registration | downloaded 1 December 2026, archive not extracted (log below) |
 | WHR country-year panel behind Table 2.1 | WHR editors (info@worldhappiness.report) | on request | requested on 1 December 2026, not received; awaited until 8 December 2026; if it arrives before the freeze it stays unopened until then |
-| Gallup World Poll microdata | PG library, or a Gallup subscription | licence | asked the PG library on 1 December 2026; conditional analyses of protocol Section 5.3 |
+| Gallup World Poll microdata | PG library only | institutional licence | asked the PG library on 1 December 2026; if it cannot provide them, the analyses that need them are omitted (protocol Section 8) |
 
 Record here, at download: file name, version or edition, date, SHA-256, and who downloaded it. The editions above are the latest listed on 1 December 2026; if the portal serves a newer one, record the edition actually downloaded.
 
 | File | Edition | Downloaded | By | SHA-256 |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| ess/ESS9e03_3.zip | ESS9 integrated file, 3.3 | 1 December 2026 | S. Lo Piano | 73eaaa1d7c5c212de84707a9e77eddc10482ea6db9ca6312da785032a6f4f465 |
+| ess/ESS10e03_3.zip | ESS10 integrated file, 3.3 | 1 December 2026 | S. Lo Piano | fa1bb877e1b31cd1cd37cfdefc578a4786b4cfe2904be414f06166d6d05ae98c |
+| ess/ESS10SCe03_2.zip | ESS10 self-completion integrated file, 3.2 | 1 December 2026 | S. Lo Piano | 5c66ba0e8b7d887d9307936a533e9a2e81bff5ec5376af24f7f1fc8e16330868 |
+| ess/ESS11e04_2.zip | ESS11 integrated file, 4.2 | 1 December 2026 | S. Lo Piano | 6671735fef51d1a7eebd17b9f8b7b9a45f37804bb096d19dad25e3af384584f6 |
+| ess/ESS11INTe04_1.zip | ESS11 data from the interviewer's questionnaire, 4.1 (not used) | 1 December 2026 | S. Lo Piano | 710ae580ff1d69d0a3a14718254126cbfd36765df91ac584c0f98affe71d765a |
+| evs_wvs/F00012158-EVS_WVS_Joint_Csv_v5_0.zip | Joint EVS/WVS 2017-2022, 5.0 | 1 December 2026 | S. Lo Piano | 15d2adcf37d5e5adeb6c632feb53642dfa5f02157f33df3fd3f9c7e428f7e7a1 |
+
+On 1 December 2026 the archives above were checksummed and the names of their members were listed, without extracting them. Each ESS archive holds one CSV file and its codebook (HTML), the EVS/WVS archive one CSV file. Neither the data nor the codebooks, which may contain frequency tables, are opened before the protocol is frozen.

@@ -6,7 +6,7 @@ Status: preregistration in preparation (protocol version 0.2, not frozen). No co
 
 ## Layout
 
-`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`) and the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`). `scripts/` holds the numbered pipeline, so far `00_fetch_public.py`, which downloads every public source into `data/raw/` and checks it against `data/pins.sha256`. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol once it is frozen.
+`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`) the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`) and the steps of the freeze and of its Zenodo record (`zenodo_freeze.md`). `scripts/` holds the numbered pipeline, so far `00_fetch_public.py`, which downloads every public source into `data/raw/` and checks it against `data/pins.sha256`. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol once it is frozen.
 
 ## Reproducing the pilot
 

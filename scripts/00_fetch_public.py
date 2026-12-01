@@ -55,6 +55,8 @@ SOURCES = [
     # Global Flourishing Study, open waves 1 and 2 (non-sensitive, global)
     ("gfs/gfs_all_countries_wave2.csv", "https://osf.io/download/vrejf/"),
     ("gfs/GFS_codebook_wave2.pdf", "https://osf.io/download/285w7/"),
+    # World Bank income classifications by fiscal year (column FY26 is used), updated each July
+    ("worldbank/OGHIST.xlsx", "https://ddh-openapi.worldbank.org/resources/DR0095334/download"),
 ] + [
     # Penn World Table 11.0 through FRED, and the 10.01 vintage through ALFRED
     ("pwt/%s.csv" % s, FRED + s) for s in (

@@ -15,10 +15,10 @@
 
 % ================================================================ status
 \newif\iffrozen
-\frozenfalse                            % \frozentrue at the freeze
-\newcommand{\version}{0.2}
-\newcommand{\protdate}{1 December 2026}
-\newcommand{\doi}{[DOI reserved on Zenodo at the freeze]}
+\frozentrue                             % \frozentrue at the freeze
+\newcommand{\version}{1.0}
+\newcommand{\protdate}{[date of the freeze]}
+\newcommand{\doi}{doi:[DOI reserved on Zenodo]}
 \newcommand{\contactdate}{1 December 2026}
 
 \title{Uncertainty and sensitivity analysis of the World Happiness Report ranking and its six-factor decomposition: preregistered protocol}
@@ -53,7 +53,7 @@ This study treats the choices as uncertain inputs of a model of the modelling pr
 % =====================================================================
 \section{Status of the data and of the work at registration}\label{sec:status}
 
-Table~\ref{tab:data} lists every data source with its status on the date of this version. The exploratory analyses run before registration are archived, with their outputs, in the folder \texttt{pilot/} of the study repository and summarised in Appendix~\ref{app:pilot}. They used only the sources marked as accessed, whose files are pinned by SHA-256 in \texttt{data/pins.sha256} of the repository. The sources marked as not accessed stay unopened until this protocol is frozen and deposited. The WHR country-year panel, if it arrives before the freeze, is stored unopened until then. On \contactdate{} the Penn World Table team and the WHR editors were informed of the Venezuela GDP figure described in Appendix~\ref{app:pilot}, and the WHR editors were asked for the country-year panel behind their Table 2.1.
+Table~\ref{tab:data} lists every data source with its status on the date of this version. The exploratory analyses run before registration are archived, with their outputs, in the folder \texttt{pilot/} of the study repository and summarised in Appendix~\ref{app:pilot}. They used only the sources marked as accessed, whose files are pinned by SHA-256 in \texttt{data/pins.sha256} of the repository. The sources marked as not accessed or not opened stay unopened until this protocol is frozen and deposited. The archives downloaded before the freeze were checksummed and the names of their files listed, without extracting them, and their SHA-256 is recorded in \texttt{DATA.md} of the repository. The WHR country-year panel, if it arrives before the freeze, is stored unopened until then. On \contactdate{} the Penn World Table team and the WHR editors were informed of the Venezuela GDP figure described in Appendix~\ref{app:pilot}, and the WHR editors were asked for the country-year panel behind their Table 2.1.
 
 \begin{table}[ht]
 \centering
@@ -65,16 +65,17 @@ Source & Content used & Access & Status \\
 \midrule
 WHR 2026, data for Figure 2.1 & Three-year means of every edition since 2012 with whiskers; the six contributions for editions 2020--2026 & public & accessed, analysed \\
 WHR 2026 report and Statistical Appendix & Table 2.1 coefficients, Table 20, GDP per head by country & public & accessed, read \\
-WHR reports and appendices 2020--2025 & Table 2.1 coefficients of each edition & public & downloaded, not read \\
+WHR reports, appendices and data for Figure 2.1, 2020--2025 & Table 2.1 coefficients of each edition, WHR regions & public & regions read (2020, 2021), reports not read \\
 Gallup, Country Data Set Details (February 2026) & Interview mode, fieldwork dates and sample sizes by country and year & public & accessed, rows of the top countries read \\
 Penn World Table 11.0 and 10.01, through FRED and ALFRED & Real GDP, population and price levels of Venezuela, Yemen and Finland & public & accessed \\
 IMF World Economic Outlook, through the IMF DataMapper & GDP per head at PPP, real growth and population of Venezuela & public & accessed (Venezuela only) \\
+World Bank, historical income classifications & Income group of each country in fiscal year 2026 & public & accessed \\
 Global Flourishing Study (GFS), waves 1 and 2, non-sensitive & Ladder, life satisfaction, happiness, weights, mode, country & open & accessed, analysed \\
 GFS wave 3, non-sensitive & Same items & GFS Registry & not accessed \\
-European Social Survey (ESS), rounds 9--11 & Life satisfaction, happiness, weights, design, mode & registration & download started 1 December 2026, not opened \\
-Joint EVS/WVS 2017--2022 & Life satisfaction (1--10), weights & registration & not accessed \\
-WHR country-year panel (Table 2.1 data) & Ladder, six factors, affect, ladder SD & requested & not received \\
-GWP microdata & Respondent-level ladder, mode, weights & licence & not available \\
+European Social Survey (ESS), rounds 9--11 & Life satisfaction, happiness, weights, design, mode & registration & downloaded from 1 December 2026, not opened \\
+Joint EVS/WVS 2017--2022 & Life satisfaction (1--10), weights & registration & downloaded 1 December 2026, not opened \\
+WHR country-year panel (Table 2.1 data) & Ladder, six factors, affect, ladder SD & on request & requested 1 December 2026, not received \\
+GWP microdata & Respondent-level ladder, mode, weights & institutional licence & requested from the author's university library \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -125,9 +126,9 @@ H4 and H5 also use public data already analysed. What is new in them is the cali
 
 \paragraph{ESS.} The integrated files of rounds 9, 10 and 11, with the self-completion integrated file of round 10 (nine countries that switched mode) and the self-completion data of Czechia in round 11: stflife and happy (0--10, codes 77, 88 and 99 missing), the analysis weight, stratum, PSU and the mode of interview.
 
-\paragraph{EVS/WVS.} The joint 2017--2022 file: life satisfaction (1--10) and the weight supplied, used in the companion experiment only (no ladder item).
+\paragraph{EVS/WVS.} The joint 2017--2022 file, version 5.0: life satisfaction (1--10) and the respondent weight supplied for analyses within countries, used in the companion experiment only (no ladder item).
 
-\paragraph{Country groups.} WHR regions as in the report. High-income countries are those so classified by the World Bank for fiscal year 2026.
+\paragraph{Country groups.} WHR regions are those of the column Regional indicator in the data for Figure 2.1 of the 2020 and 2021 editions, the last that report them, with country names harmonised and the three countries absent from both (Belize, Oman, Somalia) assigned to Latin America and Caribbean, Middle East and North Africa, and Sub-Saharan Africa. High-income countries are those so classified by the World Bank for fiscal year 2026.
 
 % =====================================================================
 \section{Design}\label{sec:design}
@@ -151,7 +152,7 @@ X4 Error structure & independent; correlation 0.5 within interview-mode groups; 
 X5 Realisation of errors & seed & draws $z$, $g$, the mode effects and the offsets of countries outside the GFS \\
 X6 Interview mode & as fielded; adjusted to a face-to-face equivalent & $\delta_c$ from the effects of Section~\ref{sec:calibration} \\
 X7 Question & ladder; life-satisfaction equivalent & $q_c$ from GFS offsets (Section~\ref{sec:calibration}) \\
-X8 Pooling window & 3 years (2023--2025, published); 6 years with equal weights (2020--2025); 6 years with weights 2/3 and 1/3 & 1, 2, 4 and 5 years added if the panel is received \\
+X8 Pooling window & 3 years (2023--2025, published); 6 years with equal weights (2020--2025); 6 years with weights 2/3 (2023--2025) and 1/3 (2020--2022) & 1, 2, 4 and 5 years added if the panel is received \\
 X9 Anchor statistic & minimum (the WHR's Dystopia); 5th percentile; median; mean & per factor, over the countries ranked in 2026 \\
 X10 GDP data & as published (Venezuela \$89); Venezuela at the IMF value (about \$7,200); Venezuela excluded & Section~\ref{sec:data}, decomposition only \\
 X11 Coefficients & Table 2.1 column 1 as published; OLS on the run's scores; Huber M-estimator on the same; pooled OLS with year effects on the panel; the same with region effects & the last two only if the panel is received \\
@@ -211,7 +212,7 @@ If GWP microdata become available, C2--C4 join the main experiment for all 147 c
 
 Every output of both experiments is analysed with the same three families of indices, so that the importance of the inputs can be compared across metrics and across outputs. Variance-based indices: first-order indices with the estimator of \citet{saltelli2010} and total-order indices with that of \citet{jansen1999}. Moment-independent indices $\delta_i$ \citep{borgonovo2007}, with probability mass functions in place of densities for the outputs that take integer values. Optimal-transport indices \citep{borgonovo2025ot}, with the exact one-dimensional Wasserstein-2 distance between empirical distributions. The last two families are estimated from the given data of the matrices A and B, partitioning each continuous input into $M$ equiprobable classes, with $M$ the integer part of the cube root of the number of points (16 at 4,096 points) and $M/2$ and $2M$ as checks, and each categorical input by its levels. For the vector outputs Y5 and YC2 the variance-based indices are the aggregated indices of \citet{gamboa2014}, which weight the components by their variances, and the other two families average the indices of the components with the same weights. For each output the orders of importance of the inputs are compared across the metrics, and for each metric across the outputs, by rank correlations, and agreements and disagreements are reported. Intervals are percentile bootstrap intervals over the base sample (1,000 replicates). A dummy input sets the screening threshold of every metric: an input is influential for an output when the lower bound of its interval exceeds the upper bound of the dummy's.
 
-The sample size is not fixed in advance. Each experiment uses a scrambled Sobol' sequence with the scheme of \citet{saltelli2010}, starts at $N=2^{10}$ base points and doubles $N$, keeping the runs already made, until the convergence criteria of \citet{sarrazin2016} hold for every output and every metric: ranking statistic below 1, screening statistic (widest interval among the inputs whose index is below 0.05) at most 0.05, widest interval at most 0.05, and largest change of any index between $N/2$ and $N$ at most 0.02. The stopping rule depends on precision only, not on the value of any index or verdict. If $N=2^{16}$ is reached first, the analysis stops there and the outputs and metrics that have not converged are reported. The software is Python 3 with NumPy, SciPy, pandas, statsmodels and SALib \citep{salib2017}, with versions recorded in the environment lock. Seeds are fixed in the code. The repository is \texttt{whr\_audit} (private until publication). The code is deposited on Zenodo before any confirmatory result is computed.
+The sample size is not fixed in advance. Each experiment uses a scrambled Sobol' sequence with the scheme of \citet{saltelli2010}, starts at $N=2^{10}$ base points and doubles $N$, keeping the runs already made, until the convergence criteria of \citet{sarrazin2016} hold for every output and every metric: ranking statistic below 1, screening statistic (widest interval among the inputs whose index is below 0.05) at most 0.05, widest interval at most 0.05, and largest change of any index between $N/2$ and $N$ at most 0.02. The stopping rule depends on precision only, not on the value of any index or verdict. If $N=2^{16}$ is reached first, the analysis stops there and the outputs and metrics that have not converged are reported. The software is Python 3 with NumPy, SciPy, pandas, statsmodels and SALib \citep{salib2017}, with versions recorded in the environment lock. Seeds are fixed in the code. The repository is \texttt{whr\_audit}, private until publication, and its content at the freeze (tag \texttt{prereg-v1.0}) is archived with this protocol on Zenodo. The code is deposited on Zenodo before any confirmatory result is computed.
 
 % =====================================================================
 \section{Inference criteria and decision rules}\label{sec:inference}
@@ -221,7 +222,7 @@ Each hypothesis is decided at the Bonferroni-adjusted level, with intervals at 9
 % =====================================================================
 \section{Contingencies and deviations}\label{sec:contingencies}
 
-The WHR country-year panel is awaited for one week after the request, until 8 December 2026. If the WHR team agrees to share it but needs more time, the wait may be extended, and the new date is recorded in \texttt{DEVIATIONS.md}. The paper is submitted to a journal when the analyses that use the data in hand are complete. Data that arrive later (the panel, GFS wave 3, GWP microdata) are analysed exactly as specified here, and their results are added at revision with the date on which the data arrived. If the paper is submitted before GFS wave 3 is available, H1--H3 are reported as not yet tested, the GFS levels of X2 use wave 2 against WHR 2026 and the question offsets of X7 use waves 1 and 2, all seen before registration, and H4 and H5 are reported with this caveat. If a model does not converge or a country lacks a level (for instance no interview in a mode), that run uses the remaining countries and the event is reported. Any deviation from this protocol is recorded, with its date and reason, in \texttt{DEVIATIONS.md} of the repository before the affected results are computed wherever possible, and listed in the paper.
+The WHR country-year panel is awaited for one week after the request, until 8 December 2026. If the WHR team agrees to share it but needs more time, the wait may be extended, and the new date is recorded in \texttt{DEVIATIONS.md}. The paper is submitted to a journal when the analyses that use the data in hand are complete. Data that arrive later (the panel, GFS wave 3, GWP microdata) are analysed exactly as specified here, and their results are added at revision with the date on which the data arrived. GWP microdata are sought only through the author's university library. If it cannot provide them, the analyses that need them are omitted. If the paper is submitted before GFS wave 3 is available, H1--H3 are reported as not yet tested, the GFS levels of X2 use wave 2 against WHR 2026 and the question offsets of X7 use waves 1 and 2, all seen before registration, and H4 and H5 are reported with this caveat. If a model does not converge or a country lacks a level (for instance no interview in a mode), that run uses the remaining countries and the event is reported. Any deviation from this protocol is recorded, with its date and reason, in \texttt{DEVIATIONS.md} of the repository before the affected results are computed wherever possible, and listed in the paper.
 
 % =====================================================================
 \section{Timeline, data use and ethics}\label{sec:timeline}
