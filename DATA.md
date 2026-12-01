@@ -22,7 +22,7 @@ WHR regions are not in the 2022-2026 files. They come from the column Regional i
 | Source | Where | Access | Status |
 |---|---|---|---|
 | GFS wave 3, non-sensitive global | link sent by COS after the GFS registration is accepted | GFS Registry preregistration | not accessed; analysed on Sam's machine only, private to the registration's contributors until public |
-| European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country-specific file, country documentation page) | ess.sikt.no (Data Portal) | free registration | downloaded 1 December 2026 except the Czechia file, archives not extracted (log below) |
+| European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country-specific file, edition 3, country documentation page) | ess.sikt.no (Data Portal) | free registration | downloaded 1 December 2026, archives not extracted (log below) |
 | Joint EVS/WVS 2017-2022, version 5.0 | GESIS (ZA7505) or worldvaluessurvey.org | free registration | downloaded 1 December 2026, archive not extracted (log below) |
 | WHR country-year panel behind Table 2.1 | WHR editors (info@worldhappiness.report) | on request | requested on 1 December 2026, not received; awaited until 8 December 2026; if it arrives before the freeze it stays unopened until then |
 | Gallup World Poll microdata | PG library only | institutional licence | asked the PG library on 1 December 2026; if it cannot provide them, the analyses that need them are omitted (protocol Section 8) |
@@ -36,6 +36,9 @@ Record here, at download: file name, version or edition, date, SHA-256, and who 
 | ess/ESS10SCe03_2.zip | ESS10 self-completion integrated file, 3.2 | 1 December 2026 | S. Lo Piano | 5c66ba0e8b7d887d9307936a533e9a2e81bff5ec5376af24f7f1fc8e16330868 |
 | ess/ESS11e04_2.zip | ESS11 integrated file, 4.2 | 1 December 2026 | S. Lo Piano | 6671735fef51d1a7eebd17b9f8b7b9a45f37804bb096d19dad25e3af384584f6 |
 | ess/ESS11INTe04_1.zip | ESS11 data from the interviewer's questionnaire, 4.1 (not used) | 1 December 2026 | S. Lo Piano | 710ae580ff1d69d0a3a14718254126cbfd36765df91ac584c0f98affe71d765a |
+| ess/ESS11SC_CZ_e03.zip | ESS11 Czechia, self-completion data, 3 | 1 December 2026 | S. Lo Piano | 6e38bbbf0ff9f8c9397dba0116844d01501119ee08614c003f2ccdb4a39d11d0 |
+| ess/ESS11SCCF_CZ_e02.zip | ESS11 Czechia, self-completion contact forms, 2 (not used) | 1 December 2026 | S. Lo Piano | 6d7b04f4658135871bc0b38018127037529e2eca3980ceda5e7a5875a0888c2e |
+| ess/ESS11csCZe01.sav | ESS11 Czechia, a 38 KB SPSS file, too small to be the main data (not used, not opened) | 1 December 2026 | S. Lo Piano | 203c2a3346c971b75497677c9b1256c2bfb0c32a1e4c8d1dff963d1cf719f239 |
 | evs_wvs/F00012158-EVS_WVS_Joint_Csv_v5_0.zip | Joint EVS/WVS 2017-2022, 5.0 | 1 December 2026 | S. Lo Piano | 15d2adcf37d5e5adeb6c632feb53642dfa5f02157f33df3fd3f9c7e428f7e7a1 |
 
-On 1 December 2026 the archives above were checksummed and the names of their members were listed, without extracting them. Each ESS archive holds one CSV file and its codebook (HTML), the EVS/WVS archive one CSV file. Neither the data nor the codebooks, which may contain frequency tables, are opened before the protocol is frozen.
+On 1 December 2026 the archives above were checksummed and the names of their members were listed, without extracting them. Each archive of an integrated ESS file holds one CSV file and its codebook (HTML), each Czech archive a CSV file, the same data in SPSS format and notes to the data, and the EVS/WVS archive one CSV file. Neither the data nor the codebooks, which may contain frequency tables, are opened before the protocol is frozen.
