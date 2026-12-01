@@ -1,0 +1,25 @@
+tau 0.00: P(Finland first) 1.000
+tau 0.01: P(Finland first) 1.000
+tau 0.02: P(Finland first) 1.000
+tau 0.03: P(Finland first) 0.998
+tau 0.04: P(Finland first) 0.994
+tau 0.05: P(Finland first) 0.986
+tau 0.06: P(Finland first) 0.971
+tau 0.07: P(Finland first) 0.951
+tau 0.08: P(Finland first) 0.926
+tau 0.09: P(Finland first) 0.898
+tau 0.10: P(Finland first) 0.869
+tau 0.11: P(Finland first) 0.838
+tau 0.12: P(Finland first) 0.807
+tau 0.13: P(Finland first) 0.778
+tau 0.14: P(Finland first) 0.750
+tau 0.15: P(Finland first) 0.722
+tau 0.16: P(Finland first) 0.697
+tau 0.17: P(Finland first) 0.672
+tau 0.18: P(Finland first) 0.648
+tau 0.19: P(Finland first) 0.626
+tau 0.20: P(Finland first) 0.605
+P(Finland first) falls below 0.99 at tau of about 0.045
+P(Finland first) falls below 0.95 at tau of about 0.070
+P(Finland first) falls below 0.90 at tau of about 0.089
+P(Finland first) falls below 0.80 at tau of about 0.122

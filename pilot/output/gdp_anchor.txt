@@ -1,0 +1,44 @@
+editions with factor contributions: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+
+WHR 2026, lowest GDP contributions (0 = the Dystopia anchor):
+   country  e_gdp  ladder  rank
+ Venezuela  0.000   5.756    80
+     Yemen  0.692   3.532   142
+   Somalia  0.818   4.508   117
+Mozambique  0.839   5.336    93
+  DR Congo  0.857   3.761   140
+    Malawi  0.864   3.284   145
+   Liberia  0.867   4.280   130
+Madagascar  0.867   4.174   132
+gap anchor -> next country: 0.692 ladder points = 2.33 log points (x10.3 in GDP)
+Finland's GDP bar 1.915; with the next country as anchor it would be 1.223
+implied Finland / Venezuela GDP ratio under beta=0.297: x631
+order of Finland's bars, WHR:       GDP > social support > freedom > HLE > corruption > generosity
+order with next-poorest as anchor:  social support > GDP > freedom > HLE > corruption > generosity
+Dystopia would be 1.85 instead of 1.16
+
+GDP anchor by edition, and Finland's / Denmark's GDP bars:
+  WHR 2020: anchor Burundi                      next gap 0.041 | FIN 1.285 DNK 1.327 | min(dyst+res) 0.257
+  WHR 2021: anchor Burundi                      next gap 0.113 | FIN 1.446 DNK 1.502 | min(dyst+res) 0.648
+  WHR 2022: anchor Venezuela                    next gap 0.570 | FIN 1.892 DNK 1.953 | min(dyst+res) 0.187
+  WHR 2023: anchor Venezuela                    next gap 0.531 | FIN 1.888 DNK 1.949 | min(dyst+res) -0.110
+  WHR 2024: anchor Venezuela                    next gap 0.534 | FIN 1.844 DNK 1.908 | min(dyst+res) -0.073
+  WHR 2025: anchor Venezuela                    next gap 0.535 | FIN 1.749 DNK 1.825 | min(dyst+res) -0.099
+  WHR 2026: anchor Venezuela                    next gap 0.692 | FIN 1.915 DNK 1.986 | min(dyst+res) -0.295
+
+Venezuela by edition (rank, ladder, GDP bar):
+ year  rank  ladder    e_gdp  dyst_res
+ 2012    19  6.9220      NaN       NaN
+ 2013    20  7.0390      NaN       NaN
+ 2015    23  6.8100      NaN       NaN
+ 2016    44  6.0840      NaN       NaN
+ 2017    82  5.2500      NaN       NaN
+ 2018   102  4.8060      NaN       NaN
+ 2019   108  4.7070      NaN       NaN
+ 2020    99  5.0532 0.770239  1.744841
+ 2021   107  4.8920 0.852000  2.135000
+ 2022   108  4.9250 0.000000  2.790000
+ 2023    88  5.2110 0.000000  2.955000
+ 2024    79  5.6070 0.000000  2.998000
+ 2025    82  5.6830 0.000000  2.701000
+ 2026    80  5.7560 0.000000  2.701000

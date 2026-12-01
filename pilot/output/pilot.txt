@@ -1,0 +1,102 @@
+countries ranked in 2025 (WHR 2026): 147
+identity ladder = sum(E) + dystopia+residual: max abs dev 0.0020
+missing factor data: 2 countries
+
+minimum contribution among ranked countries (0 would mean the Dystopia value is a ranked country):
+  log GDP            min 0.000 (Venezuela), implied gap of the lowest ranked country to Dystopia: 0.00 units
+  social support     min 0.000 (Afghanistan), implied gap of the lowest ranked country to Dystopia: 0.00 units
+  healthy life exp.  min 0.000 (Lesotho), implied gap of the lowest ranked country to Dystopia: 0.00 units
+  freedom            min 0.000 (Afghanistan), implied gap of the lowest ranked country to Dystopia: 0.00 units
+  generosity         min 0.000 (Georgia), implied gap of the lowest ranked country to Dystopia: 0.00 units
+  corruption         min 0.000 (Trinidad and Tobago), implied gap of the lowest ranked country to Dystopia: 0.00 units
+
+P1. sampling only (SE from the whiskers), 95% rank interval vs WHR published:
+   1 Finland      7.764  SE 0.038  sim 1-1  published 1-1
+   2 Iceland      7.540  SE 0.046  sim 2-4  published 2-4
+   3 Denmark      7.539  SE 0.047  sim 2-4  published 2-4
+   4 Costa Rica   7.439  SE 0.042  sim 3-4  published 2-4
+   5 Sweden       7.255  SE 0.042  sim 5-8  published 5-8
+   6 Norway       7.242  SE 0.044  sim 5-8  published 5-8
+   7 Netherlands  7.223  SE 0.036  sim 5-8  published 5-8
+   8 Israel       7.187  SE 0.034  sim 5-8  published 5-9
+   9 Luxembourg   7.063  SE 0.047  sim 9-12  published 8-17
+  10 Switzerland  7.018  SE 0.041  sim 9-14  published 9-19
+  P(Finland first) = 0.9999
+  lead of Finland over 2nd: 0.224 = 3.8 x the SE of the difference
+
+P2. adding independent country-specific non-sampling error N(0, tau^2):
+  tau   P(FIN 1st)  FIN 95%  ISL 95%  CRI 95%  SWE 95%  mean width top-10
+  0.00  1.000       1-1     2-4     3-4     5-8     3.5
+  0.05  0.985       1-1     2-4     2-5     5-8     4.9
+  0.10  0.870       1-2     1-5     2-7     3-11     8.5
+  0.15  0.725       1-4     1-7     1-9     3-15     13.0
+  0.20  0.603       1-5     1-9     1-13     2-20     17.8
+  0.30  0.442       1-10     1-18     1-23     1-32     28.3
+  0.50  0.261       1-28     1-38     1-45     1-53     49.2
+
+P3. residual = (Dystopia + residual) - 1.16
+  mean residual Latin America (19 found): 0.62
+  mean residual East Asia (5 found): -0.26  [Taiwan Province of China, Japan, China, Mongolia, Hong Kong SAR of China]
+  mean residual rest: -0.08
+  largest positive residuals: Venezuela 1.54, Guatemala 1.14, Costa Rica 1.08, Mozambique 1.02, Mexico 0.98, Honduras 0.91, El Salvador 0.83, Niger 0.80
+  largest negative residuals: Hong Kong SAR of China -1.45, Sri Lanka -1.38, Botswana -1.26, Egypt -1.09, Sierra Leone -1.04, Afghanistan -1.02, Tanzania -1.00, Cambodia -0.96
+  Finland    ladder 7.764  predicted 7.342  residual +0.422  (5% of the ladder unexplained)
+  Costa Rica ladder 7.439  predicted 6.363  residual +1.076  (14% of the ladder unexplained)
+  Mexico     ladder 6.972  predicted 5.991  residual +0.981  (14% of the ladder unexplained)
+  Japan      ladder 6.130  predicted 6.568  residual -0.438  (-7% of the ladder unexplained)
+
+P4. Finland's bars against three baselines (share of the explained gap):
+  Finland
+    factor                    vs Dystopia      vs world mean          vs median
+    log GDP               1.915 (  31%)     0.380 (  23%)     0.350 (  22%)
+    social support        1.638 (  27%)     0.433 (  26%)     0.346 (  22%)
+    healthy life exp.     0.939 (  15%)     0.323 (  19%)     0.332 (  21%)
+    freedom               1.105 (  18%)     0.223 (  13%)     0.192 (  12%)
+    generosity            0.093 (   2%)    -0.013 (  -1%)    -0.013 (  -1%)
+    corruption            0.491 (   8%)     0.343 (  20%)     0.376 (  24%)
+    order vs Dystopia   : log GDP > social support > freedom > healthy life exp. > corruption > generosity
+    order vs world mean : social support > log GDP > corruption > healthy life exp. > freedom > generosity
+    order vs world median: corruption > log GDP > social support > healthy life exp. > freedom > generosity
+  Costa Rica
+    factor                    vs Dystopia      vs world mean          vs median
+    log GDP               1.697 (  33%)     0.162 (  23%)     0.132 (  22%)
+    social support        1.483 (  29%)     0.278 (  39%)     0.191 (  32%)
+    healthy life exp.     0.739 (  14%)     0.123 (  17%)     0.132 (  22%)
+    freedom               1.101 (  21%)     0.219 (  31%)     0.188 (  31%)
+    generosity            0.059 (   1%)    -0.047 (  -7%)    -0.047 (  -8%)
+    corruption            0.122 (   2%)    -0.026 (  -4%)     0.007 (   1%)
+    order vs Dystopia   : log GDP > social support > freedom > healthy life exp. > corruption > generosity
+    order vs world mean : social support > freedom > log GDP > healthy life exp. > corruption > generosity
+    order vs world median: social support > freedom > log GDP > healthy life exp. > corruption > generosity
+
+(P5-P6 use the 145 countries with all six factors)
+
+P5. importance of the six factors for cross-country variance (2023-25, WHR betas)
+  corr(log GDP, HLE) 0.70, corr(log GDP, social support) 0.70, corr(HLE, social support) 0.53
+  factor               mean bar  first-ord      total    Shapley     LMG (R2)
+  log GDP                   34%        79%         4%        30%       0.185
+  social support            27%        72%         6%        27%       0.283
+  healthy life exp.         14%        66%         3%        23%       0.149
+  freedom                   20%        37%         2%        12%       0.167
+  generosity                 2%         1%         0%         1%       0.001
+  corruption                 3%        26%         1%         8%       0.041
+  R2 of all six on the 2023-25 cross-section: 0.827 (LMG sum 0.827)
+
+P6. Finland's 'explained by' (vs Dystopia) when the cross-section is re-estimated
+    on every subset of the six regressors containing the factor (OLS, 145 countries)
+  log GDP            WHR bar 1.915 | re-estimated: min 0.936, median 2.342, max 4.522 over 32 specs
+  social support     WHR bar 1.638 | re-estimated: min 2.303, median 2.936, max 4.264 over 32 specs
+  healthy life exp.  WHR bar 0.939 | re-estimated: min 0.850, median 1.171, max 2.799 over 32 specs
+  freedom            WHR bar 1.105 | re-estimated: min 1.984, median 2.535, max 4.486 over 32 specs
+  generosity         WHR bar 0.093 | re-estimated: min -0.158, median 0.007, max 0.216 over 32 specs
+  corruption         WHR bar 0.491 | re-estimated: min -0.025, median 0.547, max 2.061 over 32 specs
+  all six, 2023-25 cross-section betas: log GDP 0.145, social support 4.067, healthy life exp. 0.032, freedom 2.792, generosity -0.104, corruption -0.375
+  WHR pooled 2005-2025 betas:             log GDP 0.297, social support 2.820, healthy life exp. 0.035, freedom 1.546, generosity 0.339, corruption -0.662
+
+P7. rank history (WHR edition = data year + 1)
+  Finland     2012:2 2013:7 2015:6 2016:5 2017:5 2018:1 2019:1 2020:1 2021:1 2022:1 2023:1 2024:1 2025:1 2026:1
+  Denmark     2012:1 2013:1 2015:3 2016:1 2017:2 2018:3 2019:2 2020:2 2021:2 2022:2 2023:2 2024:2 2025:2 2026:3
+  Iceland     2012:20 2013:9 2015:2 2016:3 2017:3 2018:4 2019:4 2020:4 2021:4 2022:3 2023:3 2024:3 2025:3 2026:2
+  Costa Rica  2012:12 2013:12 2015:12 2016:14 2017:12 2018:13 2019:12 2020:15 2021:16 2022:23 2023:23 2024:12 2025:6 2026:4
+  Mexico      2012:24 2013:16 2015:14 2016:21 2017:25 2018:24 2019:23 2020:24 2021:36 2022:46 2023:36 2024:25 2025:10 2026:12
+  Israel      2012:14 2013:11 2015:11 2016:11 2017:11 2018:11 2019:13 2020:14 2021:12 2022:9 2023:4 2024:5 2025:8 2026:8

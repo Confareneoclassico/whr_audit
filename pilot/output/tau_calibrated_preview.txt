@@ -1,0 +1,5 @@
+high-income GFS-WHR gap wave 1: mean +0.03 SD 0.23 -> tau 0.16
+high-income GFS-WHR gap wave 2: mean -0.16 SD 0.37 -> tau 0.26
+tau 0.16: P(Finland first) 0.70, Finland 95% rank interval 1-4
+tau 0.27: P(Finland first) 0.48, Finland 95% rank interval 1-8
+tau 0.37: P(Finland first) 0.36, Finland 95% rank interval 1-16

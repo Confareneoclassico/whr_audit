@@ -1,0 +1,37 @@
+       country    years1    n1  cl1  ls1    years2    n2  cl2  ls2  whr25  whr26                      mode
+        Sweden 2023-2023 15023 7.20 7.09 2024-2024 11595 6.73 6.95   7.34   7.26                 CAWI 100%
+        Israel 2022-2023  3665 7.33 7.47 2024-2024  2488 7.19 7.19   7.23   7.19         CATI 75%/CAWI 25%
+        Mexico 2022-2023  5762 7.10 7.85 2024-2024  2275 7.09 7.67   6.98   6.97         CAWI 73%/CATI 27%
+     Australia 2022-2023  3839 6.78 6.72 2024-2024  2577 6.78 6.73   6.97   6.92                 CAWI 100%
+       Germany 2022-2023  9497 6.74 6.93 2024-2024  5511 6.49 6.75   6.75   6.88                 CAWI 100%
+ United States 2022-2023 38289 6.94 6.86 2024-2024 32209 6.75 6.81   6.72   6.82                 CAWI 100%
+        Poland 2023-2023 10374 7.12 7.52 2024-2024  6469 7.43 7.81   6.67   6.77          CAWI 94%/CATI 6%
+United Kingdom 2022-2023  5357 6.56 6.49 2024-2024  3611 6.35 6.45   6.73   6.69                 CAWI 100%
+        Brazil 2023-2023 13193 6.59 7.15 2024-2024  4273 6.57 7.03   6.49   6.63         CAWI 90%/CATI 10%
+         Spain 2022-2023  6285 6.67 6.79 2024-2024  2917 6.50 6.68   6.47   6.54                 CAWI 100%
+     Argentina 2023-2023  6720 6.75 7.22 2024-2024  2930 6.56 7.06   6.40   6.43         CAWI 78%/CATI 22%
+   Philippines 2023-2024  5288 6.38 7.50 2024-2024  2678 6.74 7.45   6.11   6.21         CATI 79%/CAWI 21%
+         Japan 2022-2023 20471 5.92 6.06 2024-2024 13916 5.57 5.77   6.15   6.13          CAWI 97%/CATI 3%
+         China 2024-2024  5021 6.34 7.05 2024-2024  4541 6.40 7.01   5.92   6.07         CAWI 83%/CATI 17%
+     Indonesia 2022-2023  6952 6.97 7.99 2024-2024  2679 6.95 7.84   5.62   5.62         CATI 52%/CAWI 48%
+     Hong Kong 2023-2023  3010 6.85 7.03 2024-2024   707 5.75 6.00   5.49   5.57                 CAWI 100%
+       Türkiye 2023-2024  1471 5.18 5.19 2024-2024   499 4.95 5.31   5.26   5.30         CATI 57%/CAWI 43%
+  South Africa 2023-2023  2644 6.11 6.36 2024-2024   978 5.94 6.10   5.21   5.01         CATI 76%/CAWI 24%
+       Nigeria 2023-2023  6810 5.73 6.51 2024-2024  3143 4.90 5.65   4.88   4.79 CATI 82%/CAWI 10%/CAPI 8%
+         Kenya 2023-2023 11372 5.51 5.97 2024-2024  7695 5.52 5.81   4.51   4.67         CATI 87%/CAWI 13%
+         India 2023-2023 12630 5.63 7.00 2024-2024  6369 5.66 6.67   4.39   4.54                  CATI 98%
+      Tanzania 2023-2023  9061 4.40 5.33 2024-2024  5582 4.89 5.07   3.80   3.90          CATI 97%/CAWI 3%
+         Egypt 2023-2023  4698 5.04 7.69 2024-2024  3034 5.24 7.76   3.82   3.86          CATI 95%/CAWI 5%
+
+Countries matched to the WHR: 23 of 23
+GFS ladder w1 - WHR 2022-24                      n=23  mean +0.43  SD 0.53  range -0.22 to +1.35  Spearman 0.82
+GFS ladder w2 - WHR 2023-25                      n=23  mean +0.27  SD 0.59  range -0.56 to +1.38  Spearman 0.80
+GFS life sat w1 - GFS ladder w1 (same people)    n=23  mean +0.52  SD 0.63  range -0.11 to +2.64  Spearman 0.58
+GFS ladder w2 - GFS ladder w1 (same design)      n=23  mean -0.13  SD 0.35  range -1.09 to +0.49  Spearman 0.89
+
+largest GFS-WHR gaps (wave 1): Hong Kong +1.35, Indonesia +1.35, India +1.24, Egypt +1.23, Kenya +1.00, South Africa +0.89, Nigeria +0.84, Tanzania +0.60
+typical sampling SE of a GFS country mean (wave 1): 0.037
+implied tau if both designs carry independent errors of equal size: SD/sqrt(2) = 0.37
+
+rank among the 23 matched countries (WHR 2022-24 / GFS ladder w1 / GFS life sat w1):
+Sweden 1/2/9, Israel 2/1/6, Mexico 3/4/2, Australia 4/8/16, Germany 5/10/13, United Kingdom 6/13/18, United States 7/6/14, Poland 8/3/4, Brazil 9/12/8, Spain 10/11/15, Argentina 11/9/7, Japan 12/17/20, Philippines 13/14/5, China 14/15/10, Indonesia 15/5/1, Hong Kong 16/7/11, Türkiye 17/21/23, South Africa 18/16/19, Nigeria 19/18/17, Kenya 20/20/21, India 21/19/12, Egypt 22/22/3, Tanzania 23/23/22
