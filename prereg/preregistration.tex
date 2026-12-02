@@ -75,7 +75,7 @@ GFS wave 3, non-sensitive & Same items & GFS Registry & not accessed \\
 European Social Survey (ESS), rounds 9--11 & Life satisfaction, happiness, weights, design, mode & registration & downloaded from 1 December 2026, not opened \\
 Joint EVS/WVS 2017--2022 & Life satisfaction (1--10), weights & registration & downloaded 1 December 2026, not opened \\
 WHR country-year panel (Table 2.1 data) & Ladder, six factors, affect, ladder SD & on request & requested 1 December 2026, not received \\
-GWP microdata & Respondent-level ladder, mode, weights & institutional licence & requested from the author's university library \\
+GWP microdata & Respondent-level ladder, mode, weights & licence & not available to the author (no access through the university library) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -182,7 +182,7 @@ Three inputs are calibrated on survey data before the experiment is run, and thi
 
 \subsection{Companion experiment on microdata}\label{sec:companion}
 
-The scoring of the ordinal answers (statistic, transformation, weights) needs the distribution of answers in each country. For the 147 countries of the report that distribution is in the GWP microdata only, so RQ3 is answered by a companion experiment on the microdata available to us, each dataset with its own set of countries. In each run country scores are a statistic of the transformed answers, computed with the chosen weights, and countries are ranked by them. Table~\ref{tab:C} lists the inputs.
+The scoring of the ordinal answers (statistic, transformation, weights) needs the distribution of answers in each country. For the 147 countries of the report that distribution is in the GWP microdata only, which are not available to the author, so RQ3 is answered by a companion experiment on the microdata available to us, each dataset with its own set of countries. In each run country scores are a statistic of the transformed answers, computed with the chosen weights, and countries are ranked by them. Table~\ref{tab:C} lists the inputs.
 
 \begin{table}[ht]
 \centering
@@ -205,8 +205,6 @@ C7 Dummy & $U(0,1)$ & inert \\
 
 Outputs. YC1 is the Spearman correlation between the run's ranking and the WHR 2026 ranking of the same countries. YC2 is the vector of country ranks. YC3 indicates that the run's top country is the WHR's top country within the set. YC4 is the number of pairwise reversals relative to the dataset's reference ranking (ladder mean for the GFS, life-satisfaction mean otherwise). The uncertainty and sensitivity analyses are those of the main experiment, run separately on each dataset. A secondary run pools GFS waves 1--3 with the wave as an input and is exploratory, since waves 1 and 2 were seen.
 
-If GWP microdata become available, C2--C4 join the main experiment for all 147 countries, which then answers RQ3 as well. The 2023 web subsamples in 26 high-income countries then calibrate the web effect of X6 within country and year, reweighted for age, sex and education. The crossing analysis of H2 is repeated on the GWP answers of the 2023--2025 window as a secondary analysis. If the WHR panel has not been received, the regression of Table 2.1 is re-estimated on country-year means built from the microdata and the public sources of the report, and H6 is tested on them.
-
 % =====================================================================
 \section{Estimators and computation}\label{sec:estimators}
 
@@ -222,12 +220,12 @@ Each hypothesis is decided at the Bonferroni-adjusted level, with intervals at 9
 % =====================================================================
 \section{Contingencies and deviations}\label{sec:contingencies}
 
-The WHR country-year panel is awaited for one week after the request, until 8 December 2026. If the WHR team agrees to share it but needs more time, the wait may be extended, and the new date is recorded in \texttt{DEVIATIONS.md}. The paper is submitted to a journal when the analyses that use the data in hand are complete. Data that arrive later (the panel, GFS wave 3, GWP microdata) are analysed exactly as specified here, and their results are added at revision with the date on which the data arrived. GWP microdata are sought only through the author's university library. If it cannot provide them, the analyses that need them are omitted. If the paper is submitted before GFS wave 3 is available, H1--H3 are reported as not yet tested, the GFS levels of X2 use wave 2 against WHR 2026 and the question offsets of X7 use waves 1 and 2, all seen before registration, and H4 and H5 are reported with this caveat. If a model does not converge or a country lacks a level (for instance no interview in a mode), that run uses the remaining countries and the event is reported. Any deviation from this protocol is recorded, with its date and reason, in \texttt{DEVIATIONS.md} of the repository before the affected results are computed wherever possible, and listed in the paper.
+The WHR country-year panel is awaited for one week after the request, until 8 December 2026. If the WHR team agrees to share it but needs more time, the wait may be extended, and the new date is recorded in \texttt{DEVIATIONS.md}. The paper is submitted to a journal when the analyses that use the data in hand are complete. Data that arrive later (the panel, GFS wave 3) are analysed exactly as specified here, and their results are added at revision with the date on which the data arrived. If the paper is submitted before GFS wave 3 is available, H1--H3 are reported as not yet tested, the GFS levels of X2 use wave 2 against WHR 2026 and the question offsets of X7 use waves 1 and 2, all seen before registration, and H4 and H5 are reported with this caveat. If a model does not converge or a country lacks a level (for instance no interview in a mode), that run uses the remaining countries and the event is reported. Any deviation from this protocol is recorded, with its date and reason, in \texttt{DEVIATIONS.md} of the repository before the affected results are computed wherever possible, and listed in the paper.
 
 % =====================================================================
 \section{Timeline, data use and ethics}\label{sec:timeline}
 
-The protocol is frozen and deposited on Zenodo, then attached to a registration in the Global Flourishing Study Registry, which also requests wave 3. Analyses start after both and after the code deposit. A preprint is posted when the paper is submitted, and the repository and the files of the code deposit are made public at the same time. All data are anonymised secondary data. No sensitive GFS variable is requested. GFS wave 3, until it is public, and any licensed GWP data are analysed on the author's machine and shared only with contributors named in the registration. Exploratory analyses beyond this protocol may be registered later as amendments.
+The protocol is frozen and deposited on Zenodo, then attached to a registration in the Global Flourishing Study Registry, which also requests wave 3. Analyses start after both and after the code deposit. A preprint is posted when the paper is submitted, and the repository and the files of the code deposit are made public at the same time. All data are anonymised secondary data. No sensitive GFS variable is requested. GFS wave 3, until it is public, is analysed on the author's machine and shared only with contributors named in the registration. Exploratory analyses beyond this protocol may be registered later as amendments.
 
 % =====================================================================
 \appendix

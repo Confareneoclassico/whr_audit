@@ -19,4 +19,4 @@ From the repository root, with the packages of `requirements.txt`:
 
 ## Data that are not in this repository
 
-`data/raw/` and `data/restricted/` are not tracked. Public files are fetched by script and pinned by hash. GFS wave 3 (after the registry grants access), the European Social Survey and the joint EVS/WVS file are downloaded by hand into `data/restricted/` as described in `DATA.md`. GFS wave 3 must stay with the contributors named in the GFS registration until the data are public, and licensed Gallup data, if any, are never shared.
+`data/raw/` and `data/restricted/` are not tracked. Public files are fetched by script and pinned by hash. GFS wave 3 (after the registry grants access), the European Social Survey and the joint EVS/WVS file are downloaded by hand into `data/restricted/` as described in `DATA.md`. GFS wave 3 must stay with the contributors named in the GFS registration until the data are public.

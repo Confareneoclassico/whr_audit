@@ -25,7 +25,7 @@ WHR regions are not in the 2022-2026 files. They come from the column Regional i
 | European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country-specific file, edition 3, country documentation page) | ess.sikt.no (Data Portal) | free registration | downloaded 1 December 2026, archives not extracted (log below) |
 | Joint EVS/WVS 2017-2022, version 5.0 | GESIS (ZA7505) or worldvaluessurvey.org | free registration | downloaded 1 December 2026, archive not extracted (log below) |
 | WHR country-year panel behind Table 2.1 | WHR editors (info@worldhappiness.report) | on request | requested on 1 December 2026, not received; awaited until 8 December 2026; if it arrives before the freeze it stays unopened until then |
-| Gallup World Poll microdata | PG library only | institutional licence | asked the PG library on 1 December 2026; if it cannot provide them, the analyses that need them are omitted (protocol Section 8) |
+| Gallup World Poll microdata | PG library only | institutional licence | not available: the PG library has no access (reply of 2 December 2026), and no other source is used, so the analyses that would need them are not part of the protocol |
 
 Record here, at download: file name, version or edition, date, SHA-256, and who downloaded it. The editions above are the latest listed on 1 December 2026; if the portal serves a newer one, record the edition actually downloaded.
 
