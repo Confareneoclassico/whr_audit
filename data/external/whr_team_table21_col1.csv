@@ -1,0 +1,15 @@
+# Column 1 of Table 2.1 of the World Happiness Report 2026 re-estimated by the WHR team
+# on the data of WHR 2026, with Venezuela's data treated in three ways. Shared by
+# J. F. Helliwell for the WHR team in reply to S. Lo Piano (December 2026), with permission
+# to use the results. Their replication matches the published table to the third decimal
+# (155 countries, 2,365 observations). All coefficients but generosity's are significant at
+# the 1% level in every column. ven_gdp_replaced: Venezuela's 2014 level carried forward with
+# the World Bank's real growth rates (constant US dollars), about $4,100 per head in 2023.
+variable,published,drop_ven_2015_2025,drop_ven,ven_gdp_replaced
+log_gdp_per_head,0.297,0.344,0.349,0.343
+social_support,2.820,2.627,2.583,2.633
+healthy_life_expectancy,0.035,0.031,0.030,0.031
+freedom,1.546,1.590,1.593,1.595
+generosity,0.339,0.345,0.369,0.347
+corruption,-0.662,-0.637,-0.633,-0.636
+adjusted_r2,0.762,0.765,0.766,0.765
