@@ -5,6 +5,11 @@
 # (155 countries, 2,365 observations). All coefficients but generosity's are significant at
 # the 1% level in every column. ven_gdp_replaced: Venezuela's 2014 level carried forward with
 # the World Bank's real growth rates (constant US dollars), about $4,100 per head in 2023.
+# Dystopia and countries_decomposed come from the refined replication of 4 December 2026,
+# which weights each year by its Gallup sample, uses the WHR's imputations for 12 countries
+# (corruption from the WGI for Algeria, Bahrain, China, Egypt, Kuwait, Niger, Oman, Saudi Arabia,
+# United Arab Emirates; Saudi Arabia's freedom from 2021; healthy life expectancy for Taiwan,
+# Hong Kong, Kosovo; generosity where missing) and sets Dystopia so that residuals average zero.
 variable,published,drop_ven_2015_2025,drop_ven,ven_gdp_replaced
 log_gdp_per_head,0.297,0.344,0.349,0.343
 social_support,2.820,2.627,2.583,2.633
@@ -13,3 +18,5 @@ freedom,1.546,1.590,1.593,1.595
 generosity,0.339,0.345,0.369,0.347
 corruption,-0.662,-0.637,-0.633,-0.636
 adjusted_r2,0.762,0.765,0.766,0.765
+dystopia,1.164,1.846,1.849,1.846
+countries_decomposed,145,144,144,145
