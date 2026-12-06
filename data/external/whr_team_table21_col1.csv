@@ -1,22 +1,32 @@
 # Column 1 of Table 2.1 of the World Happiness Report 2026 re-estimated by the WHR team
-# on the data of WHR 2026, with Venezuela's data treated in three ways. Shared by
-# J. F. Helliwell for the WHR team in reply to S. Lo Piano (December 2026), with permission
-# to use the results. Their replication matches the published table to the third decimal
-# (155 countries, 2,365 observations). All coefficients but generosity's are significant at
-# the 1% level in every column. ven_gdp_replaced: Venezuela's 2014 level carried forward with
-# the World Bank's real growth rates (constant US dollars), about $4,100 per head in 2023.
-# Dystopia and countries_decomposed come from the refined replication of 4 December 2026,
-# which weights each year by its Gallup sample, uses the WHR's imputations for 12 countries
-# (corruption from the WGI for Algeria, Bahrain, China, Egypt, Kuwait, Niger, Oman, Saudi Arabia,
-# United Arab Emirates; Saudi Arabia's freedom from 2021; healthy life expectancy for Taiwan,
-# Hong Kong, Kosovo; generosity where missing) and sets Dystopia so that residuals average zero.
+# (J. F. Helliwell, e-mails of 2, 4 and 5 December 2026; workbook
+# Table21_Dystopia_replication_2026-12-03.xlsx, kept in data/restricted/whr_team, SHA-256 in DATA.md),
+# with permission to use the results. Pooled OLS of annual national mean ladder, all Gallup World
+# Poll surveys 2005-2025, year fixed effects, standard errors clustered by country (rows *_se).
+# drop_ven_2015_2025: Venezuela's years 2015-2025 dropped. drop_ven: Venezuela dropped.
+# ven_gdp_replaced: Venezuela's log GDP per head after 2014 replaced by its 2014 level times
+# World Bank real growth (constant 2015 US$, NY.GDP.PCAP.KD), about $4,100 in 2023.
+# Dystopia: lowest value of each factor among the decomposed countries (highest for corruption),
+# set so that residuals average zero over the decomposed countries. The published bars imply 1.163.
 variable,published,drop_ven_2015_2025,drop_ven,ven_gdp_replaced
 log_gdp_per_head,0.297,0.344,0.349,0.343
+log_gdp_per_head_se,0.067,0.062,0.062,0.062
 social_support,2.820,2.627,2.583,2.633
+social_support_se,0.367,0.330,0.328,0.327
 healthy_life_expectancy,0.035,0.031,0.030,0.031
+healthy_life_expectancy_se,0.009,0.010,0.010,0.009
 freedom,1.546,1.590,1.593,1.595
+freedom_se,0.297,0.297,0.297,0.294
 generosity,0.339,0.345,0.369,0.347
+generosity_se,0.241,0.238,0.239,0.237
 corruption,-0.662,-0.637,-0.633,-0.636
+corruption_se,0.244,0.242,0.242,0.242
 adjusted_r2,0.762,0.765,0.766,0.765
+observations,2365,2356,2348,2365
+countries_in_regression,155,155,154,155
 dystopia,1.164,1.846,1.849,1.846
+dystopia_log_gdp_per_head,4.49,6.82,6.82,6.82
+dystopia_log_gdp_country,VEN,YEM,YEM,YEM
+dystopia_healthy_life_expectancy,43.02,43.02,43.02,43.02
+dystopia_healthy_life_expectancy_country,LSO,LSO,LSO,LSO
 countries_decomposed,145,144,144,145

@@ -1,0 +1,16 @@
+# Countries of the WHR 2026 decomposition (column 1) with imputed factor values, from the WHR
+# team's workbook of 5 December 2026 (sheet "Imputed (col 1)"). WGI: control-of-corruption index
+# of the Worldwide Governance Indicators. Used to define input X13 of the protocol.
+isocode,country,imputed
+ARE,United Arab Emirates,corruption (WGI)
+BHR,Bahrain,corruption (WGI)
+CHN,China,corruption (WGI)
+DZA,Algeria,corruption (WGI)
+EGY,Egypt,corruption (WGI)
+HKG,Hong Kong SAR of China,healthy life expectancy from the ratio to life expectancy
+KSV,Kosovo,healthy life expectancy from the world ratio to life expectancy
+KWT,Kuwait,corruption (WGI)
+NER,Niger,corruption (WGI)
+OMN,Oman,corruption (WGI)
+SAU,Saudi Arabia,corruption (WGI) and freedom from 2021
+TWN,Taiwan Province of China,healthy life expectancy set at 69.6
