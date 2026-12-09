@@ -1,3 +1,5 @@
 # Deviations from the protocol
 
-The protocol is not frozen yet (version 0.1). From version 1.0 onwards every departure is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible.
+Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible.
+
+No deviation so far.

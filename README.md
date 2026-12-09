@@ -2,7 +2,7 @@
 
 Uncertainty and sensitivity analysis of the World Happiness Report (WHR) ranking and of its six-factor decomposition. The analyst's choices in measuring, aggregating and explaining life evaluations are treated as uncertain inputs, and the uncertainty of the ranking and of the decomposition is apportioned among them.
 
-Status: preregistration in preparation (protocol version 0.2, not frozen). No confirmatory analysis has been run. The exploratory pilot of 29 November to 1 December 2026 is archived in `pilot/` and disclosed in Appendix A of the protocol.
+Status: protocol version 1.0, frozen on 9 December 2026 (tag `prereg-v1.0`, Zenodo doi:10.5281/zenodo.25015047). No confirmatory analysis has been run. The exploratory pilot of 29 November to 1 December 2026 is archived in `pilot/` and disclosed in Appendix A of the protocol.
 
 ## Layout
 
