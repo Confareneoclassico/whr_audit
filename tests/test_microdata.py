@@ -33,7 +33,7 @@ def test_ess_reader_reads_a_zip_member_and_maps_two_letter_codes(tmp_path):
     df = pd.DataFrame({"idno": range(n), "cntry": rng.choice(["GB", "CZ", "XX", "NA"], n),
                        "stflife": rng.choice([0, 5, 10, 77, 88, 99], n), "happy": rng.choice([3, 88], n),
                        "anweight": rng.random(n) + 0.1, "stratum": rng.integers(1, 5, n),
-                       "psu": rng.integers(1, 30, n)})
+                       "psu": rng.integers(1, 30, n), "mode": rng.choice([1, 2, 3, 4, 9], n)})
     with zipfile.ZipFile(tmp_path / "ESS11e04_2.zip", "w") as z:
         z.writestr("ESS11e04_2.csv", df.to_csv(index=False))
     src = md.ess_sources(tmp_path)[3]
@@ -41,7 +41,25 @@ def test_ess_reader_reads_a_zip_member_and_maps_two_letter_codes(tmp_path):
     assert set(out.iso3) == {"GBR", "CZE", "NAM"}                    # "NA" is Namibia, not missing
     assert rep["unmapped codes"] == ["XX"]
     assert out.lifesat.dropna().isin([0, 5, 10]).all() and out.happy.dropna().eq(3).all()
-    assert out.ladder.isna().all() and out["mode"].eq("f2f").all() and out["round"].eq(11).all()
+    assert out.ladder.isna().all() and out["round"].eq(11).all()
+    codes = df[df.cntry.isin(["GB", "CZ", "NA"])]["mode"].map({1: "f2f", 2: "video", 3: "web", 4: "paper"})
+    assert out["mode"].tolist() == codes.fillna("unknown").tolist()
+
+
+def test_ess_round_9_has_no_mode_and_czechia_uses_semicolons_and_decimal_commas(tmp_path):
+    df = pd.DataFrame({"cntry": ["CZ", "CZ"], "stflife": [5, 8], "happy": [7, 88],
+                       "anweight": ["1,60491336291944", ",300169368028698"], "stratum": [1440, 1440],
+                       "psu": [20461, 20456], "mode": [3, 4]})
+    with zipfile.ZipFile(tmp_path / "ESS11SC_CZ_e03.zip", "w") as z:
+        z.writestr("ESS11SC_CZ_e03.csv", df.to_csv(index=False, sep=";"))
+    out, _ = md.read(md.ess_sources(tmp_path)[4])
+    assert np.allclose(out.weight, [1.60491336291944, 0.300169368028698])
+    assert out["mode"].tolist() == ["web", "paper"] and out.happy.isna().tolist() == [False, True]
+    r9 = pd.DataFrame({"cntry": ["FI"], "stflife": [8], "happy": [8], "anweight": [1.0], "stratum": [1], "psu": [1]})
+    with zipfile.ZipFile(tmp_path / "ESS9e03_3.zip", "w") as z:
+        z.writestr("ESS9e03_3.csv", r9.to_csv(index=False))
+    out9, _ = md.read(md.ess_sources(tmp_path)[0])
+    assert out9["mode"].tolist() == ["f2f"]
 
 
 def test_evs_wvs_reader_labels_the_studies(tmp_path):

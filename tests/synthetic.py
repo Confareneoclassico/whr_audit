@@ -84,15 +84,18 @@ def gfs_wide(path, n=450, seed=10):
     pd.concat(parts, ignore_index=True).to_csv(path, index=False)
 
 
-def _ess(rng, countries, n):
+def _ess(rng, countries, n, modes=None):
     rows = []
     for c in countries:
         mu = rng.uniform(5, 8)
         lat = mu + rng.normal(0, 2, n)
-        rows.append(pd.DataFrame({
+        d = pd.DataFrame({
             "cntry": c, "stflife": np.where(rng.random(n) < 0.03, 88, np.clip(np.round(lat), 0, 10)),
             "happy": np.where(rng.random(n) < 0.03, 77, np.clip(np.round(lat + 0.4), 0, 10)),
-            "anweight": rng.lognormal(0, 0.3, n), "stratum": rng.integers(1, 6, n), "psu": rng.integers(1, 40, n)}))
+            "anweight": rng.lognormal(0, 0.3, n), "stratum": rng.integers(1, 6, n), "psu": rng.integers(1, 40, n)})
+        if modes is not None:
+            d["mode"] = rng.choice(modes[0], n, p=modes[1])
+        rows.append(d)
     return pd.concat(rows, ignore_index=True)
 
 
@@ -100,11 +103,17 @@ def ess_archives(folder, n=420, seed=11):
     import zipfile
     rng = np.random.default_rng(seed)
     common = ["FI", "DK", "DE", "FR", "GB", "ES", "IT", "PL", "CZ", "SE", "NL", "IE"]
-    files = {"ESS9e03_3": common, "ESS10e03_3": [c for c in common if c not in ("DE", "ES", "PL", "SE")],
-             "ESS10SCe03_2": ["DE", "ES", "PL", "SE"], "ESS11e04_2": common, "ESS11SC_CZ_e03": ["CZ"]}
-    for f, cs in files.items():
+    files = {"ESS9e03_3": (common, None),
+             "ESS10e03_3": ([c for c in common if c not in ("DE", "ES", "PL", "SE")], ([1, 2, 9], [0.85, 0.13, 0.02])),
+             "ESS10SCe03_2": (["DE", "ES", "PL", "SE"], ([3, 4], [0.6, 0.4])),
+             "ESS11e04_2": (common, ([1, 2], [0.95, 0.05])), "ESS11SC_CZ_e03": (["CZ"], ([3, 4], [0.7, 0.3]))}
+    for f, (cs, modes) in files.items():
+        d = _ess(rng, cs, n, modes)
         with zipfile.ZipFile(folder / f"{f}.zip", "w") as z:
-            z.writestr(f"{f}.csv", _ess(rng, cs, n).to_csv(index=False))
+            if f == "ESS11SC_CZ_e03":                     # semicolons and decimal commas, as the real file
+                z.writestr(f"{f}.csv", d.to_csv(index=False, sep=";", decimal=","))
+            else:
+                z.writestr(f"{f}.csv", d.to_csv(index=False))
 
 
 def evs_archive(folder, n=500, seed=12):

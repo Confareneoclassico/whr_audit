@@ -2,7 +2,9 @@
 
 Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). The analysis code was deposited on 15 December 2026 (doi:10.5281/zenodo.25232437, commit 98bd548); a change to the code after that date is recorded here as a deviation. Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible.
 
-No deviation so far.
+| Date | Deviation | Reason | Affects |
+|---|---|---|---|
+| 15 December 2026 | The ESS readers were changed after the code deposit (version 1.0.1). The mode of interview is read from the variable mode of rounds 10 and 11, in the integrated and self-completion files, with the codes of the codebooks (1 face-to-face, 2 video, 3 web, 4 paper; 9 missing); round 9 has no such variable and was face-to-face. The deposited code took the mode from the type of file (face-to-face for the integrated files, self-completion for the others). Czechia's self-completion file of round 11 is semicolon-separated with decimal commas, so the reader now takes the separator and the decimal mark of each file; the deposited code could not read it | The ESS files and codebooks were opened after the deposit, as planned. The protocol's C5 takes the mode "as observed", which the variable records, and the Czech file is part of the data the protocol lists | C5 and Czechia in the ESS companion experiment, which had not been run when the change was made |
 
 ## Clarifications made while writing the code
 
@@ -36,3 +38,8 @@ Points on which the protocol is silent or, in one case, undefined, settled while
 | 15 December 2026 | Intervals of the uncertainty analysis | The 2.5% and 97.5% quantiles of each output over the 2N points of A and B, and of each country's rank over the same points | Not specified | Uncertainty analysis |
 | 15 December 2026 | Checks with M/2 and 2M classes | Point estimates of delta and of the OT index with M/2, M and 2M classes for the continuous inputs at the final N, to be read against the intervals at M | The protocol names the checks but not what they report | Given-data indices (checks only) |
 | 15 December 2026 | Software of the indices | The indices are computed by the project's code (whraudit/sensitivity.py), whose first- and total-order estimators equal those of SALib 1.6.0, as the tests check; SALib has neither the given-data indices nor a bootstrap shared across index families | The protocol lists SALib among the software | None (implementation) |
+
+
+## Notes on the data opened after the code deposit
+
+The names of every variable used are those assumed by the deposited code: GFS wave 3 (WB_TODAY_Y3, LIFE_SAT_Y3, HAPPY_Y3, ANNUAL_WEIGHT_C3, STRATA, PSU, MODE_ANNUAL, COUNTRY), the ESS files (cntry, stflife, happy, anweight, stratum, psu, mode) and the EVS/WVS file (cntry_AN, A170, gwght, study, with study 1 for EVS 5 and 2 for WVS 7). The GFS file has one mode variable, MODE_ANNUAL, for all waves. Wave 3 has 111,486 respondents with a cross-sectional weight in the 23 countries, all with at least 357 valid answers to each question. In the EVS/WVS file the codes AD, MO and NIR (Andorra, Macao and Northern Ireland, 2,474 respondents) are not among the countries of the WHR and are left out, so the United Kingdom of EVS/WVS is Great Britain; ten countries have both an EVS and a WVS sample (Armenia, Czechia, Germany, Great Britain, the Netherlands, Romania, Russia, Serbia, Slovakia and Ukraine).

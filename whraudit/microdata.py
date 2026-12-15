@@ -51,6 +51,7 @@ class Source:
     country_codes: 'gfs' (numeric GFS codes) or 'iso2'.
     sample: label of the file; study_codes, if names['study'] is set, label
         the samples of a file that holds several studies.
+    sep, decimal: the field separator and the decimal mark of the CSV file.
     """
     dataset: str
     round: int
@@ -63,6 +64,8 @@ class Source:
     country_codes: str = "iso2"
     sample: str = None
     study_codes: dict = None
+    sep: str = ","
+    decimal: str = "."
 
 
 GFS_NAMES = {"country": "COUNTRY", "ladder": "WB_TODAY_Y{w}", "lifesat": "LIFE_SAT_Y{w}",
@@ -70,7 +73,9 @@ GFS_NAMES = {"country": "COUNTRY", "ladder": "WB_TODAY_Y{w}", "lifesat": "LIFE_S
              "psu": "PSU", "mode": "MODE_ANNUAL"}
 
 ESS_NAMES = {"country": "cntry", "ladder": None, "lifesat": "stflife", "happy": "happy",
-             "weight": "anweight", "stratum": "stratum", "psu": "psu", "mode": None}
+             "weight": "anweight", "stratum": "stratum", "psu": "psu", "mode": "mode"}
+# variable mode of rounds 10 and 11 (codebooks); 9, not available, is missing
+ESS_MODES = {1: "f2f", 2: "video", 3: "web", 4: "paper"}
 
 EVS_WVS_NAMES = {"country": "cntry_AN", "ladder": None, "lifesat": "A170", "happy": None,
                  "weight": "gwght", "stratum": None, "psu": None, "mode": None, "study": "study"}
@@ -86,13 +91,22 @@ def gfs_source(path, wave, names=None, **kw):
 def ess_sources(folder, names=None):
     """The ESS files of the protocol: integrated files of rounds 9-11, the
     self-completion integrated file of round 10 and Czechia's self-completion
-    file of round 11 (archives as downloaded, data/restricted/ess)."""
+    file of round 11 (archives as downloaded, data/restricted/ess). Round 9
+    has no mode variable and was face-to-face; Czechia's file is
+    semicolon-separated with decimal commas."""
     folder = Path(folder)
-    n = dict(ESS_NAMES, **(names or {}))
-    files = [("ESS9e03_3", 9, "f2f"), ("ESS10e03_3", 10, "f2f"), ("ESS10SCe03_2", 10, "sc"),
-             ("ESS11e04_2", 11, "f2f"), ("ESS11SC_CZ_e03", 11, "sc")]
-    return [Source("ESS", r, folder / f"{f}.zip", f"{f}.csv", names=dict(n), mode=m, sample=f)
-            for f, r, m in files]
+    files = [("ESS9e03_3", 9, False, ","), ("ESS10e03_3", 10, True, ","), ("ESS10SCe03_2", 10, True, ","),
+             ("ESS11e04_2", 11, True, ","), ("ESS11SC_CZ_e03", 11, True, ";")]
+    out = []
+    for f, r, has_mode, sep in files:
+        n = dict(ESS_NAMES)
+        if not has_mode:
+            n["mode"] = None
+        n.update(names or {})
+        out.append(Source("ESS", r, folder / f"{f}.zip", f"{f}.csv", names=n, mode=None if has_mode else "f2f",
+                          mode_codes=dict(ESS_MODES) if has_mode else None, sample=f, sep=sep,
+                          decimal="," if sep == ";" else "."))
+    return out
 
 
 def evs_wvs_source(folder, names=None):
@@ -111,7 +125,7 @@ def _open(src):
 
 def _header(src):
     with _open(src) as f:
-        return pd.read_csv(f, nrows=0).columns.tolist()
+        return pd.read_csv(f, nrows=0, sep=src.sep).columns.tolist()
 
 
 def read(src, iso2=None):
@@ -122,8 +136,13 @@ def read(src, iso2=None):
     if missing:
         raise KeyError(f"{src.sample}: columns not found: {missing}")
     with _open(src) as f:
-        raw = pd.read_csv(f, usecols=list(set(wanted.values())), dtype=str, keep_default_na=False)
-    num = lambda c: pd.to_numeric(raw[c].str.strip(), errors="coerce")
+        raw = pd.read_csv(f, usecols=list(set(wanted.values())), dtype=str, keep_default_na=False, sep=src.sep)
+
+    def num(c):
+        x = raw[c].str.strip()
+        if src.decimal != ".":
+            x = x.str.replace(src.decimal, ".", regex=False)
+        return pd.to_numeric(x, errors="coerce")
     out = pd.DataFrame(index=raw.index)
     out["dataset"], out["round"] = src.dataset, src.round
     out["sample"] = src.sample
