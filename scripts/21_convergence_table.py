@@ -11,6 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # python3 -I leaves the repository out
 
+import json  # noqa: E402
+
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -21,7 +23,7 @@ if __name__ == "__main__":
     a = parser(__doc__).parse_args()
     e = a.out / "experiment"
     ind = pipeline.load_indices(e / "indices.npz")
-    N = int(pipeline.json.loads((e / "run.json").read_text())["N"])
+    N = int(json.loads((e / "run.json").read_text())["N"])
     S = ex.build(pipeline.load_calibration(a.out / "calibration" / "calibration.npz"))
     d = sa.Design(ex.K, pipeline.SEED_MAIN)
     blocks = d.blocks(d.base(int(np.log2(N)) - 1))
