@@ -1,6 +1,6 @@
 # Data registry
 
-Status on 9 December 2026, when protocol version 1.0 was frozen (doi:10.5281/zenodo.25015047). Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (38 files, the World Bank classification added on 1 December). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
+Status on 15 December 2026. Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047) and registered on the GFS Registry on 14 December 2026 (doi:10.17605/OSF.IO/WJKER). Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (38 files, the World Bank classification added on 1 December). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
 
 ## Public sources fetched by script (data/raw/)
 
@@ -21,7 +21,7 @@ WHR regions are not in the 2022-2026 files. They come from the column Regional i
 
 | Source | Where | Access | Status |
 |---|---|---|---|
-| GFS wave 3, non-sensitive global | link sent by COS after the GFS registration is accepted | GFS Registry preregistration | not accessed; analysed on Sam's machine only, private to the registration's contributors until public |
+| GFS wave 3, non-sensitive global (waves 1-3 in one file) | view-only link to the files of OSF project 8pq7e, sent by COS (G. Solmaz-Ratzlaff) on 15 December 2026 after accepting the registration; the link is private and not recorded here | GFS Registry preregistration, doi:10.17605/OSF.IO/WJKER | downloaded 15 December 2026 to Sam's computer only (`~/whr_restricted`, not in this repository), extracted by macOS, not opened (log below); analysed on Sam's machine only, private to the registration's contributors until public |
 | European Social Survey: ESS9 integrated file (edition 3.3), ESS10 integrated file (edition 3.3), ESS10 self-completion integrated file (edition 3.2), ESS11 integrated file (edition 4.2), ESS11 Czechia self-completion data (country-specific file, edition 3, country documentation page) | ess.sikt.no (Data Portal) | free registration | downloaded 1 December 2026, archives not extracted (log below) |
 | Joint EVS/WVS 2017-2022, version 5.0 | GESIS (ZA7505) or worldvaluessurvey.org | free registration | downloaded 1 December 2026, archive not extracted (log below) |
 | WHR country-year panel behind Table 2.1 | WHR editors (info@worldhappiness.report) | on request | requested on 1 December 2026; not shared, since Gallup has not allowed the WHR team to share it for about three years; the team asked Gallup for an exception |
@@ -41,5 +41,11 @@ Record here, at download: file name, version or edition, date, SHA-256, and who 
 | ess/ESS11SCCF_CZ_e02.zip | ESS11 Czechia, self-completion contact forms, 2 (not used) | 1 December 2026 | S. Lo Piano | 6d7b04f4658135871bc0b38018127037529e2eca3980ceda5e7a5875a0888c2e |
 | ess/ESS11csCZe01.sav | ESS11 Czechia, a 38 KB SPSS file, too small to be the main data (not used, not opened) | 1 December 2026 | S. Lo Piano | 203c2a3346c971b75497677c9b1256c2bfb0c32a1e4c8d1dff963d1cf719f239 |
 | evs_wvs/F00012158-EVS_WVS_Joint_Csv_v5_0.zip | Joint EVS/WVS 2017-2022, 5.0 | 1 December 2026 | S. Lo Piano | 15d2adcf37d5e5adeb6c632feb53642dfa5f02157f33df3fd3f9c7e428f7e7a1 |
+| 8pq7e-osfstorage-archive.zip (Sam's computer) | GFS waves 1-3 non-sensitive global, archive of the files of OSF project 8pq7e (CSV, SAV, DTA), 125,030,542 bytes | 15 December 2026 | S. Lo Piano | 7c01de66a607d34add239e438bf30ed6aa5f0874084b807df80f1f3782fe7028 |
+| 8pq7e-osfstorage-archive/gfs_all_countries_Y1_Y2_Y3.csv (Sam's computer) | CSV in that archive, 169,152,496 bytes (used) | 15 December 2026 | S. Lo Piano | 925f4993516dcedfed789725135f8dbf04a819f47bcf1b0555b1766aeae13733 |
+| 8pq7e-osfstorage-archive/gfs_all_countries_Y1_Y2_Y3.sav (Sam's computer) | SPSS version, 102,330,644 bytes (not used) | 15 December 2026 | S. Lo Piano | d10c7dbccac4fe46f0d5a855f148e81b07aa8105ae9d308f0311fb381404018d |
+| 8pq7e-osfstorage-archive/gfs_all_countries_Y1_Y2_Y3.dta (Sam's computer) | Stata version, 529,443,382 bytes (not used) | 15 December 2026 | S. Lo Piano | 123ded659a053030e400ea9cada0f76cfe35d738bc448e44c664355be83adc91 |
 
 On 1 December 2026 the archives above were checksummed and the names of their members were listed, without extracting them. Each archive of an integrated ESS file holds one CSV file and its codebook (HTML), each Czech archive a CSV file, the same data in SPSS format and notes to the data, and the EVS/WVS archive one CSV file. Neither the data nor the codebooks, which may contain frequency tables, are opened before the protocol is frozen.
+
+On 15 December 2026 the GFS archive was downloaded to Sam's computer, where macOS extracted it into `8pq7e-osfstorage-archive/`. Its checksums were computed there through a read-only connection to that folder, without reading the data or copying them anywhere: the archive passes unzip's integrity test and the three extracted files are identical to its members. The data and the wave 3 documentation are opened only after the analysis code has been deposited on Zenodo.
