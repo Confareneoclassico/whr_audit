@@ -38,3 +38,7 @@ The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Vari
 ## Data that are not in this repository
 
 `data/raw/` and `data/restricted/` are not tracked. Public files are fetched by script and pinned by hash. GFS wave 3 (after the registry grants access), the European Social Survey and the joint EVS/WVS file are downloaded by hand into `data/restricted/` as described in `DATA.md`. GFS wave 3 must stay with the contributors named in the GFS registration until the data are public.
+
+## Licence
+
+The code is released under the MIT licence (`LICENSE`) when the repository is made public. The data are not part of the repository and keep their own terms (`DATA.md`).
