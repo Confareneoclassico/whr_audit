@@ -244,8 +244,9 @@ def _given_data_job(args):
         mu = np.average(y2, weights=w2)
         var = np.average((y2 - mu) ** 2, weights=w2)
         ind, sh = gd.indices(w2)
-        for f in fams:
-            acc[f][r] = var * ind[f]
+        if var > 0:                       # a constant component weighs nothing
+            for f in fams:
+                acc[f][r] = var * ind[f]
         vs[r] = var
         return sh
 
@@ -327,8 +328,11 @@ def convergence(point, reps, previous=None, screen=0.05, pairs=2000, seed=1):
     """Convergence statistics of one index family of one output.
 
     point: (k,) estimates at N; reps: (R, k) bootstrap replicates; previous:
-    (k,) estimates at N/2. Inputs with NaN (no index) are ignored."""
+    (k,) estimates at N/2. Inputs with NaN (no index) are ignored; a family
+    with no index at all gets NaN statistics."""
     ok = ~np.isnan(point)
+    if not ok.any():
+        return {c: np.nan for c in CRITERIA}
     p, r = point[ok], reps[:, ok]
     lo, hi = np.percentile(r, 2.5, axis=0), np.percentile(r, 97.5, axis=0)
     width = hi - lo
@@ -381,6 +385,8 @@ def sequential(model, inputs, integer, seed, m0=10, m_max=16, R=1000, boot_seed=
                 continue
             for f in FAMILIES:
                 point, reps = res[o][f]
+                if np.isnan(point).all():         # no index of this family for this output
+                    continue
                 stats[(o, f)] = convergence(point, reps, None if prev is None else prev[o][f])
         ok = bool(stats) and all(converged(v) for v in stats.values())
         worst = {c: max(v[c] for v in stats.values()) for c in CRITERIA} if stats else {}
