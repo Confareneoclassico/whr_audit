@@ -21,3 +21,6 @@ prereg/*.pdf
 
 # system
 .DS_Store
+
+# generated from pinned public files at run time
+data/derived/

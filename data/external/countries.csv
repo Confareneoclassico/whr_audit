@@ -1,0 +1,169 @@
+iso3,iso2,whr_name,whr_names,gallup_names,region,income_fy2026,in_whr2026
+AFG,AF,Afghanistan,Afghanistan,Afghanistan,South Asia,L,True
+AGO,AO,Angola,Angola,Angola,,LM,False
+ALB,AL,Albania,Albania,Albania,Central and Eastern Europe,UM,True
+ARE,AE,United Arab Emirates,United Arab Emirates,United Arab Emirates,Middle East and North Africa,H,True
+ARG,AR,Argentina,Argentina,Argentina,Latin America and Caribbean,UM,True
+ARM,AM,Armenia,Armenia,Armenia,Commonwealth of Independent States,UM,True
+AUS,AU,Australia,Australia,Australia,North America and ANZ,H,True
+AUT,AT,Austria,Austria,Austria,Western Europe,H,True
+AZE,AZ,Azerbaijan,Azerbaijan,Azerbaijan,Commonwealth of Independent States,UM,True
+BDI,BI,Burundi,Burundi,Burundi,Sub-Saharan Africa,L,False
+BEL,BE,Belgium,Belgium,Belgium,Western Europe,H,True
+BEN,BJ,Benin,Benin,Benin,Sub-Saharan Africa,LM,True
+BFA,BF,Burkina Faso,Burkina Faso,Burkina Faso,Sub-Saharan Africa,L,True
+BGD,BD,Bangladesh,Bangladesh,Bangladesh,South Asia,LM,True
+BGR,BG,Bulgaria,Bulgaria,Bulgaria,Central and Eastern Europe,H,True
+BHR,BH,Bahrain,Bahrain,Bahrain,Middle East and North Africa,H,True
+BIH,BA,Bosnia and Herzegovina,Bosnia and Herzegovina,Bosnia and Herzegovina,Central and Eastern Europe,UM,True
+BLR,BY,Belarus,Belarus,Belarus,Commonwealth of Independent States,UM,False
+BLZ,BZ,Belize,Belize,Belize,Latin America and Caribbean,UM,True
+BOL,BO,Bolivia,Bolivia,Bolivia,Latin America and Caribbean,LM,True
+BRA,BR,Brazil,Brazil,Brazil,Latin America and Caribbean,UM,True
+BTN,BT,Bhutan,Bhutan,Bhutan,,LM,False
+BWA,BW,Botswana,Botswana,Botswana,Sub-Saharan Africa,UM,True
+CAF,CF,Central African Republic,Central African Republic,Central African Republic,Sub-Saharan Africa,L,False
+CAN,CA,Canada,Canada,Canada,North America and ANZ,H,True
+CHE,CH,Switzerland,Switzerland,Switzerland,Western Europe,H,True
+CHL,CL,Chile,Chile,Chile,Latin America and Caribbean,H,True
+CHN,CN,China,China,China,East Asia,UM,True
+CIV,CI,Côte d’Ivoire,Côte d’Ivoire,Cote D'Ivoire,Sub-Saharan Africa,LM,True
+CMR,CM,Cameroon,Cameroon,Cameroon,Sub-Saharan Africa,LM,True
+COD,CD,DR Congo,DR Congo,Congo (the Democratic Republic of the),Sub-Saharan Africa,L,True
+COG,CG,Congo,Congo,Congo,Sub-Saharan Africa,LM,True
+COL,CO,Colombia,Colombia,Colombia,Latin America and Caribbean,UM,True
+COM,KM,Comoros,Comoros,Comoros,Sub-Saharan Africa,LM,True
+CRI,CR,Costa Rica,Costa Rica,Costa Rica,Latin America and Caribbean,H,True
+CUB,CU,Cuba,Cuba,Cuba,,UM,False
+CYP,CY,Cyprus,Cyprus,Cyprus,Western Europe,H,True
+CZE,CZ,Czechia,Czechia,Czech Republic,Central and Eastern Europe,H,True
+DEU,DE,Germany,Germany,Germany,Western Europe,H,True
+DJI,DJ,Djibouti,Djibouti,Djibouti,,LM,False
+DNK,DK,Denmark,Denmark,Denmark,Western Europe,H,True
+DOM,DO,Dominican Republic,Dominican Republic,Dominican Republic,Latin America and Caribbean,UM,True
+DZA,DZ,Algeria,Algeria,Algeria,Middle East and North Africa,UM,True
+ECU,EC,Ecuador,Ecuador,Ecuador,Latin America and Caribbean,UM,True
+EGY,EG,Egypt,Egypt,Egypt,Middle East and North Africa,LM,True
+ESP,ES,Spain,Spain,Spain,Western Europe,H,True
+EST,EE,Estonia,Estonia,Estonia,Central and Eastern Europe,H,True
+ETH,ET,Ethiopia,Ethiopia,Ethiopia,Sub-Saharan Africa,,True
+FIN,FI,Finland,Finland,Finland,Western Europe,H,True
+FRA,FR,France,France,France,Western Europe,H,True
+GAB,GA,Gabon,Gabon,Gabon,Sub-Saharan Africa,UM,True
+GBR,GB,United Kingdom,United Kingdom,United Kingdom of Great Britain and Northern Ireland,Western Europe,H,True
+GEO,GE,Georgia,Georgia,Georgia,Commonwealth of Independent States,UM,True
+GHA,GH,Ghana,Ghana,Ghana,Sub-Saharan Africa,LM,True
+GIN,GN,Guinea,Guinea,Guinea,Sub-Saharan Africa,LM,True
+GMB,GM,Gambia,Gambia,Gambia,Sub-Saharan Africa,L,True
+GRC,GR,Greece,Greece,Greece,Western Europe,H,True
+GTM,GT,Guatemala,Guatemala,Guatemala,Latin America and Caribbean,UM,True
+GUY,GY,Guyana,Guyana,Guyana,,H,False
+HKG,HK,Hong Kong SAR of China,Hong Kong SAR of China,"Hong Kong, S.A.R. of China",East Asia,H,True
+HND,HN,Honduras,Honduras,Honduras,Latin America and Caribbean,LM,True
+HRV,HR,Croatia,Croatia,Croatia,Central and Eastern Europe,H,True
+HTI,HT,Haiti,Haiti,Haiti,Latin America and Caribbean,LM,False
+HUN,HU,Hungary,Hungary,Hungary,Central and Eastern Europe,H,True
+IDN,ID,Indonesia,Indonesia,Indonesia,Southeast Asia,UM,True
+IND,IN,India,India,India,South Asia,LM,True
+IRL,IE,Ireland,Ireland,Ireland,Western Europe,H,True
+IRN,IR,Iran,Iran,Iran,Middle East and North Africa,UM,True
+IRQ,IQ,Iraq,Iraq,Iraq,Middle East and North Africa,UM,True
+ISL,IS,Iceland,Iceland,Iceland,Western Europe,H,True
+ISR,IL,Israel,Israel,Israel,Middle East and North Africa,H,True
+ITA,IT,Italy,Italy,Italy,Western Europe,H,True
+JAM,JM,Jamaica,Jamaica,Jamaica,Latin America and Caribbean,UM,True
+JOR,JO,Jordan,Jordan,Jordan,Middle East and North Africa,LM,True
+JPN,JP,Japan,Japan,Japan,East Asia,H,True
+KAZ,KZ,Kazakhstan,Kazakhstan,Kazakhstan,Commonwealth of Independent States,UM,True
+KEN,KE,Kenya,Kenya,Kenya,Sub-Saharan Africa,LM,True
+KGZ,KG,Kyrgyzstan,Kyrgyzstan,Kyrgyzstan,Commonwealth of Independent States,LM,True
+KHM,KH,Cambodia,Cambodia,Cambodia,Southeast Asia,LM,True
+KOR,KR,Republic of Korea,Republic of Korea,South Korea,East Asia,H,True
+KWT,KW,Kuwait,Kuwait,Kuwait,Middle East and North Africa,H,True
+LAO,LA,Lao PDR,Lao PDR,Lao People's Democratic Republic,Southeast Asia,LM,True
+LBN,LB,Lebanon,Lebanon,Lebanon,Middle East and North Africa,LM,True
+LBR,LR,Liberia,Liberia,Liberia,Sub-Saharan Africa,L,True
+LBY,LY,Libya,Libya,Libya,Middle East and North Africa,UM,True
+LKA,LK,Sri Lanka,Sri Lanka,Sri Lanka,South Asia,LM,True
+LSO,LS,Lesotho,Lesotho,Lesotho,Sub-Saharan Africa,LM,True
+LTU,LT,Lithuania,Lithuania,Lithuania,Central and Eastern Europe,H,True
+LUX,LU,Luxembourg,Luxembourg,Luxembourg,Western Europe,H,True
+LVA,LV,Latvia,Latvia,Latvia,Central and Eastern Europe,H,True
+MAR,MA,Morocco,Morocco,Morocco,Middle East and North Africa,LM,True
+MDA,MD,Republic of Moldova,Republic of Moldova,Moldova (the Republic of),Commonwealth of Independent States,UM,True
+MDG,MG,Madagascar,Madagascar,Madagascar,Sub-Saharan Africa,L,True
+MDV,MV,Maldives,Maldives,Maldives,South Asia,UM,False
+MEX,MX,Mexico,Mexico,Mexico,Latin America and Caribbean,UM,True
+MKD,MK,North Macedonia,North Macedonia,Macedonia;North Macedonia,Central and Eastern Europe,UM,True
+MLI,ML,Mali,Mali,Mali,Sub-Saharan Africa,L,True
+MLT,MT,Malta,Malta,Malta,Western Europe,H,True
+MMR,MM,Myanmar,Myanmar,Myanmar,Southeast Asia,LM,True
+MNE,ME,Montenegro,Montenegro,Montenegro,Central and Eastern Europe,UM,True
+MNG,MN,Mongolia,Mongolia,Mongolia,East Asia,UM,True
+MOZ,MZ,Mozambique,Mozambique,Mozambique,Sub-Saharan Africa,L,True
+MRT,MR,Mauritania,Mauritania,Mauritania,Sub-Saharan Africa,LM,True
+MUS,MU,Mauritius,Mauritius,Mauritius,Sub-Saharan Africa,UM,True
+MWI,MW,Malawi,Malawi,Malawi,Sub-Saharan Africa,L,True
+MYS,MY,Malaysia,Malaysia,Malaysia,Southeast Asia,UM,True
+NAM,NA,Namibia,Namibia,Namibia,Sub-Saharan Africa,LM,True
+NER,NE,Niger,Niger,Niger,Sub-Saharan Africa,L,True
+NGA,NG,Nigeria,Nigeria,Nigeria,Sub-Saharan Africa,LM,True
+NIC,NI,Nicaragua,Nicaragua,Nicaragua,Latin America and Caribbean,LM,True
+NLD,NL,Netherlands,Netherlands,Netherlands (Kingdom of the),Western Europe,H,True
+NOR,NO,Norway,Norway,Norway,Western Europe,H,True
+NPL,NP,Nepal,Nepal,Nepal,South Asia,LM,True
+NZL,NZ,New Zealand,New Zealand,New Zealand,North America and ANZ,H,True
+OMN,OM,Oman,Oman,Oman,Middle East and North Africa,H,True
+PAK,PK,Pakistan,Pakistan,Pakistan,South Asia,LM,True
+PAN,PA,Panama,Panama,Panama,Latin America and Caribbean,H,True
+PER,PE,Peru,Peru,Peru,Latin America and Caribbean,UM,True
+PHL,PH,Philippines,Philippines,Philippines,Southeast Asia,LM,True
+POL,PL,Poland,Poland,Poland,Central and Eastern Europe,H,True
+PRI,PR,Puerto Rico,Puerto Rico,Puerto Rico,,H,False
+PRT,PT,Portugal,Portugal,Portugal,Western Europe,H,True
+PRY,PY,Paraguay,Paraguay,Paraguay,Latin America and Caribbean,UM,True
+PSE,PS,State of Palestine,State of Palestine,State of Palestine;West Bank and East Jerusalem,Middle East and North Africa,LM,True
+QAT,QA,Qatar,Qatar,Qatar,,H,False
+ROU,RO,Romania,Romania,Romania,Central and Eastern Europe,H,True
+RUS,RU,Russian Federation,Russian Federation,Russian Federation,Commonwealth of Independent States,H,True
+RWA,RW,Rwanda,Rwanda,Rwanda,Sub-Saharan Africa,L,False
+SAU,SA,Saudi Arabia,Saudi Arabia,Saudi Arabia,Middle East and North Africa,H,True
+SDN,SD,Sudan,Sudan,Sudan,,L,False
+SEN,SN,Senegal,Senegal,Senegal,Sub-Saharan Africa,LM,True
+SGP,SG,Singapore,Singapore,Singapore,Southeast Asia,H,True
+SLE,SL,Sierra Leone,Sierra Leone,Sierra Leone,Sub-Saharan Africa,L,True
+SLV,SV,El Salvador,El Salvador,El Salvador,Latin America and Caribbean,UM,True
+SOM,SO,Somalia,Somalia,Somalia,Sub-Saharan Africa,L,True
+SRB,RS,Serbia,Serbia,Serbia,Central and Eastern Europe,UM,True
+SSD,SS,South Sudan,South Sudan,South Sudan,Sub-Saharan Africa,L,False
+SUR,SR,Suriname,Suriname,Suriname,,UM,False
+SVK,SK,Slovakia,Slovakia,Slovakia,Central and Eastern Europe,H,True
+SVN,SI,Slovenia,Slovenia,Slovenia,Central and Eastern Europe,H,True
+SWE,SE,Sweden,Sweden,Sweden,Western Europe,H,True
+SWZ,SZ,Eswatini,Eswatini;Swaziland,Eswatini;Swaziland;Swaziland (Eswatini),Sub-Saharan Africa,LM,True
+SYR,SY,Syria,Syria,Syria,,L,False
+TCD,TD,Chad,Chad,Chad,Sub-Saharan Africa,L,True
+TGO,TG,Togo,Togo,Togo,Sub-Saharan Africa,L,True
+THA,TH,Thailand,Thailand,Thailand,Southeast Asia,UM,True
+TJK,TJ,Tajikistan,Tajikistan,Tajikistan,Commonwealth of Independent States,LM,True
+TKM,TM,Turkmenistan,Turkmenistan,Turkmenistan,Commonwealth of Independent States,UM,False
+TTO,TT,Trinidad and Tobago,Trinidad and Tobago,Trinidad and Tobago,Latin America and Caribbean,H,True
+TUN,TN,Tunisia,Tunisia,Tunisia,Middle East and North Africa,LM,True
+TUR,TR,Türkiye,Türkiye,Turkey;Türkiye,Middle East and North Africa,UM,True
+TWN,TW,Taiwan Province of China,Taiwan Province of China,"Taiwan, Province of China",East Asia,H,True
+TZA,TZ,Tanzania,Tanzania,Tanzania,Sub-Saharan Africa,LM,True
+UGA,UG,Uganda,Uganda,Uganda,Sub-Saharan Africa,L,True
+UKR,UA,Ukraine,Ukraine,Ukraine,Commonwealth of Independent States,UM,True
+URY,UY,Uruguay,Uruguay,Uruguay,Latin America and Caribbean,H,True
+USA,US,United States,United States,United States of America,North America and ANZ,H,True
+UZB,UZ,Uzbekistan,Uzbekistan,Uzbekistan,Commonwealth of Independent States,LM,True
+VEN,VE,Venezuela,Venezuela,Venezuela,Latin America and Caribbean,,True
+VNM,VN,Viet Nam,Viet Nam,Vietnam,Southeast Asia,LM,True
+XKX,XK,Kosovo,Kosovo,Kosovo,Central and Eastern Europe,UM,True
+XNC,,North Cyprus,North Cyprus,Northern Cyprus,Western Europe,,False
+XNK,,,,Nagorno- Karabakh region,,,False
+XSL,,Somaliland Region,Somaliland Region,Somaliland region,,,False
+YEM,YE,Yemen,Yemen,Yemen,Middle East and North Africa,L,True
+ZAF,ZA,South Africa,South Africa,South Africa,Sub-Saharan Africa,UM,True
+ZMB,ZM,Zambia,Zambia,Zambia,Sub-Saharan Africa,LM,True
+ZWE,ZW,Zimbabwe,Zimbabwe,Zimbabwe,Sub-Saharan Africa,LM,True
