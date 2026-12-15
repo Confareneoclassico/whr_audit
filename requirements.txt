@@ -1,4 +1,4 @@
-# versions used for the pilot (Python 3.13.18); the analysis environment is locked before the code deposit
+# versions used for the pilot (Python 3.13.18); the confirmatory analysis runs in the environment of requirements-lock.txt
 numpy==2.5.3
 pandas==3.0.5
 scipy==1.18.1

@@ -1,0 +1,28 @@
+# Environment of the confirmatory analysis, recorded on 15 December 2026:
+# Python 3.10.12 (CPython), Linux aarch64, 4 cores: the Claude Science virtual machine on the
+# author's computer. Versions as imported there. The test suite passes in this environment
+# (56 tests) and, in the analysis workspace, under Python 3.13.18 with requirements.txt.
+#
+# direct dependencies
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+statsmodels==0.14.6
+SALib==1.6.0
+openpyxl==3.1.5
+pdfplumber==0.11.10
+pytest==8.4.2
+# their dependencies
+python-dateutil==3.0.0
+pytz==2026.6
+tzdata==2026.6
+patsy==1.0.3
+packaging==26.3
+pdfminer.six==20260107
+pypdfium2==5.15.2
+pillow==12.3.0
+et_xmlfile==2.0.0
+matplotlib==3.10.9
+multiprocess==0.70.19
+dill==0.4.1
+six==1.17.0

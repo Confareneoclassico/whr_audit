@@ -2,11 +2,11 @@
 
 Uncertainty and sensitivity analysis of the World Happiness Report (WHR) ranking and of its six-factor decomposition. The analyst's choices in measuring, aggregating and explaining life evaluations are treated as uncertain inputs, and the uncertainty of the ranking and of the decomposition is apportioned among them.
 
-Status: protocol version 1.0, frozen on 9 December 2026 (tag `prereg-v1.0`, Zenodo doi:10.5281/zenodo.25015047). No confirmatory analysis has been run. The exploratory pilot of 29 November to 1 December 2026 is archived in `pilot/` and disclosed in Appendix A of the protocol.
+Status: protocol version 1.0, frozen on 9 December 2026 (tag `prereg-v1.0`, Zenodo doi:10.5281/zenodo.25015047) and registered on the Global Flourishing Study Registry on 14 December 2026 (doi:10.17605/OSF.IO/WJKER). The analysis code was completed on 15 December 2026 and is deposited on Zenodo, with restricted files and public checksums, before any confirmatory result is computed. The exploratory pilot of 29 November to 1 December 2026 is archived in `pilot/` and disclosed in Appendix A of the protocol.
 
 ## Layout
 
-`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`) the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`) and the steps of the freeze and of its Zenodo record (`zenodo_freeze.md`). `scripts/` holds the numbered pipeline, so far `00_fetch_public.py`, which downloads every public source into `data/raw/` and checks it against `data/pins.sha256`. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol once it is frozen.
+`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`), the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`) and the steps of the freeze and of its Zenodo record (`zenodo_freeze.md`). `whraudit/` is the analysis code: the WHR data and the Gallup interview modes (`whr.py`, `gallup.py`), the main experiment (`experiment.py`), the estimators, bootstrap and convergence loop (`sensitivity.py`), the survey microdata (`microdata.py`, `survey.py`), the calibration (`calibration.py`), the companion experiment (`companion.py`), the decisions of H1-H5 (`hypotheses.py`), the tables (`report.py`, `anchors.py`) and the steps that tie them together (`pipeline.py`). `scripts/` holds the numbered steps. `tests/` checks every part on public data and synthetic microdata. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol and the rules fixed while writing the code.
 
 ## Reproducing the pilot
 
@@ -16,6 +16,24 @@ From the repository root, with the packages of `requirements.txt`:
     sh pilot/run_all.sh
 
 `pilot/run_all.sh` writes the outputs to `pilot/output/` again. They should match the archived ones byte for byte.
+
+## Running the confirmatory analysis
+
+The environment is that of `requirements-lock.txt` (Python 3.10.12, run in the Claude Science virtual machine on the author's computer). The tests use public data and synthetic microdata only:
+
+    python3 -m pytest
+
+The steps read the restricted files where `DATA.md` places them and write to an output folder that stays on the author's computer, since it holds results from GFS wave 3. Run them in this order from the repository root (`--workers` sets the processes of the given-data indices):
+
+    python3 -I scripts/10_calibration.py --gfs <gfs_all_countries_Y1_Y2_Y3.csv> --ess <ESS folder> --out <out>
+    python3 -I scripts/20_experiment.py --out <out> --workers 3
+    python3 -I scripts/30_companion.py --dataset GFS --gfs <csv> --out <out> --workers 3
+    python3 -I scripts/30_companion.py --dataset ESS --ess <ESS folder> --out <out> --workers 3
+    python3 -I scripts/30_companion.py --dataset EVS/WVS --evs-wvs <EVS/WVS folder> --out <out> --workers 3
+    python3 -I scripts/40_hypotheses.py --out <out>
+    python3 -I scripts/05_anchors.py --out <out>
+
+The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Variable names that differ from the defaults of `whraudit/microdata.py` are passed with `--names names.json`; any such change is recorded in `DEVIATIONS.md` before results are computed. Seeds are fixed in the code.
 
 ## Data that are not in this repository
 
