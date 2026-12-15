@@ -63,3 +63,29 @@ def test_anchors_on_a_synthetic_panel():
     coef = pd.DataFrame({"edition": 2021, "factor": whr.FACTORS, "beta": 0.4})
     t2 = anchors.anchors_by_edition(pd.DataFrame(rows), coef)
     assert np.allclose(t2[t2.edition == 2021].gap_factor_units, 0.5)
+
+
+def test_transcribed_coefficients_reproduce_the_published_bars():
+    """The coefficients transcribed from each edition (data/external) equal,
+    to the printed precision, those implied by the bars and factor values of
+    the 2020 and 2021 Figure 2.1 files, and the 2026 ones are the published
+    column of the WHR team's file."""
+    coef = pd.read_csv(whr.EXTERNAL / "table21_editions.csv", comment="#").set_index(["edition", "factor"]).beta
+    assert len(coef) == 42
+    assert np.allclose(coef.loc[2026].reindex(whr.FACTORS), whr.coefficients()["published"].to_numpy())
+    cols = {"gdp": "Logged GDP per capita", "ss": "Social support", "hle": "Healthy life expectancy",
+            "free": "Freedom to make life choices", "gen": "Generosity", "corr": "Perceptions of corruption"}
+    expl = {"gdp": "Log GDP per capita"}
+    for edition, f in [(2020, "WHR20_Data_Figure_2.1.xls"), (2021, "WHR21_Data_Figure_2.1.xls")]:
+        path = whr.RAW / "whr" / f
+        if not path.exists():
+            pytest.skip("the Figure 2.1 files of 2020-2021 are not in this copy of data/raw")
+        d = pd.read_excel(path)
+        for k, x in cols.items():
+            e = d["Explained by: " + expl.get(k, x)]
+            ref = d[x].max() if k == "corr" else d[x].min()
+            ok = (d[x] - ref).abs() > 1e-6
+            implied = np.median(e[ok] / (d[x] - ref)[ok])
+            printed = coef.loc[(edition, k)]
+            digits = len(str(abs(printed)).split(".")[1])
+            assert abs(implied - printed) <= 0.5 * 10 ** -digits + 1e-9, (edition, k, implied, printed)
