@@ -83,8 +83,8 @@ def _panel(rng, beta=(-0.3, 0.2)):
     return pd.DataFrame(rows)
 
 
-@pytest.mark.filterwarnings("ignore:The design matrix is rank-deficient")
 def test_mode_effects_recover_the_shares_effects():
+    import warnings
     import statsmodels.api as sm
     rng = np.random.default_rng(4)
     P = _panel(rng)
@@ -94,8 +94,10 @@ def test_mode_effects_recover_the_shares_effects():
     # the same fit with region-by-year dummies coded another way (all cells, one dropped overall)
     X, groups = cal.mode_design(P)
     assert X.shape[1] == 2 + 45 + 3 * 13
-    alt = sm.OLS(P.ladder, np.column_stack([P.p_tel, P.p_web, pd.get_dummies(P.iso3).to_numpy(float),
-                                            pd.get_dummies(P.region + P.year.astype(str)).to_numpy(float)])).fit()
+    with warnings.catch_warnings():                 # rank deficient on purpose
+        warnings.simplefilter("ignore")
+        alt = sm.OLS(P.ladder, np.column_stack([P.p_tel, P.p_web, pd.get_dummies(P.iso3).to_numpy(float),
+                                                pd.get_dummies(P.region + P.year.astype(str)).to_numpy(float)])).fit()
     assert np.allclose(alt.params.to_numpy()[:2], b, atol=1e-8)
 
 
