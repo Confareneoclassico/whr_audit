@@ -169,8 +169,28 @@ def calibrate(out, gfs, ess, cy=None, panel=None, R=calibration.R_DESIGN):
 
 
 # ------------------------------------------------------------ main experiment
-def _sa_outputs(out, res, inputs, dummy, level_labels=None, published=None, indicators=()):
+def partition_checks(res, inputs, integer, seed):
+    """Given-data indices (point estimates) with M/2, M and 2M classes for the
+    continuous inputs, M = floor((2N)^(1/3)) at the final N (protocol,
+    Section 6: M/2 and 2M as checks)."""
+    blocks = sensitivity.Design(len(inputs), seed).blocks(res["base"])
+    M = int(np.floor((2 * res["N"]) ** (1 / 3)))
+    rows = []
+    for m in (max(M // 2, 1), M, 2 * M):
+        r, _ = sensitivity.analyse(blocks, res["Y"], inputs, integer, R=0, M=m)
+        for o, fams in r.items():
+            for f in ("delta", "ot"):
+                for (name, kind, _), v in zip(inputs, fams[f][0]):
+                    if kind == "continuous":
+                        rows.append({"output": o, "metric": f, "input": name, "M": m, "index": v})
+    return pd.DataFrame(rows)
+
+
+def _sa_outputs(out, res, inputs, dummy, level_labels=None, published=None, indicators=(), integer=None,
+                seed=None):
     save_indices(res["indices"], res["shifts"], out / "indices.npz")
+    if integer is not None:
+        partition_checks(res, inputs, integer, seed).to_csv(out / "indices_M_checks.csv", index=False)
     report.index_table(res["indices"], inputs, dummy).to_csv(out / "indices.csv", index=False)
     by_output, by_metric = report.agreement(res["indices"], inputs)
     pd.concat(by_output, names=["output", "metric"]).to_csv(out / "agreement_by_output.csv")
@@ -197,7 +217,8 @@ def experiment_run(out, workers=None, m0=10, m_max=16, R=1000, cal=None, cy=None
     res = sensitivity.sequential(lambda X: experiment.run(S, X), experiment.INPUTS, experiment.INTEGER,
                                  SEED_MAIN, m0, m_max, R, workers=workers, log=log)
     pub = experiment.published_outputs(S)
-    _sa_outputs(d, res, experiment.INPUTS, "X14 dummy", experiment.LEVEL_LABELS, pub, indicators=("Y2", "Y9"))
+    _sa_outputs(d, res, experiment.INPUTS, "X14 dummy", experiment.LEVEL_LABELS, pub, indicators=("Y2", "Y9"),
+                integer=experiment.INTEGER, seed=SEED_MAIN)
     design = sensitivity.Design(experiment.K, SEED_MAIN)
     blocks = design.blocks(res["base"])
     ranks = experiment.all_ranks(S, np.vstack(blocks[:2]))
@@ -217,7 +238,8 @@ def companion_run(name, frame, out, workers=None, m0=10, m_max=16, R=1000):
     log(f"companion {name}: {len(C.iso3)} countries, rounds {C.rounds}, questions {C.questions}")
     res = sensitivity.sequential(lambda X: companion.run(C, X), C.inputs, companion.INTEGER,
                                  SEED_COMPANION[name], m0, m_max, R, workers=workers, log=log)
-    _sa_outputs(d, res, C.inputs, "C7 dummy", indicators=("YC3",))
+    _sa_outputs(d, res, C.inputs, "C7 dummy", indicators=("YC3",), integer=companion.INTEGER,
+                seed=SEED_COMPANION[name])
     yc2 = np.asarray(res["Y"]["YC2"])[:2].reshape(-1, len(C.iso3))
     report.rank_table(yc2, C.iso3).assign(whr_rank=C.whr_rank).to_csv(d / "ranks.csv", index=False)
     log(f"companion {name} written (N = {res['N']}, converged: {res['converged']})")

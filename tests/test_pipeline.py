@@ -34,6 +34,7 @@ def test_pipeline_end_to_end(tmp_path):
     files = ["calibration/calibration.npz", "calibration/calibration.json", "calibration/mode_model.txt",
              "experiment/indices.csv", "experiment/uncertainty.csv", "experiment/ranks.csv",
              "experiment/convergence.csv", "experiment/agreement_by_output.csv", "experiment/shifts.csv",
+             "experiment/indices_M_checks.csv", "companion/ESS/indices_M_checks.csv",
              "companion/ESS/indices.csv", "companion/EVS_WVS/ranks.csv", "companion/GFS/setup.json",
              "hypotheses.json", "hypotheses.tex"]
     for f in files:
@@ -41,6 +42,8 @@ def test_pipeline_end_to_end(tmp_path):
     ua = pd.read_csv(out / "experiment" / "uncertainty.csv")
     assert ua.set_index("output").loc["Y1", "published"] == 1
     assert len(pd.read_csv(out / "experiment" / "ranks.csv")) == 147
+    chk = pd.read_csv(out / "experiment" / "indices_M_checks.csv")
+    assert set(chk.M) == {2, 5, 10} and set(chk.input) == {"X3 position of tau", "X14 dummy"}
     ess_setup = json.loads((out / "companion" / "ESS" / "setup.json").read_text())
     assert len(ess_setup["countries"]) == 12                  # the country set holds the three rounds
 

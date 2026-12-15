@@ -137,3 +137,22 @@ def test_sequential_doubling_keeps_runs_and_stops():
     d = sa.Design(4, 11)
     full = np.array([ishigami(b) for b in d.blocks(d.base(int(np.log2(out["N"]))))])
     assert np.allclose(out["Y"]["Y"], full)              # the runs kept equal a fresh design
+
+
+def test_variance_based_estimators_equal_salib():
+    """The first- and total-order estimators are those of SALib (Saltelli
+    2010 and Jansen 1999, normalised by the variance of A and B)."""
+    from SALib.analyze import sobol as salib
+    blocks, Y = run_design(ishigami, 4, 10)
+    fA, fB, fAB = Y[0][:, None], Y[1][:, None], Y[2:][:, :, None]
+    S1, ST = sa.sobol_indices(fA, fB, fAB, np.ones((1, len(fA))))
+    for i in range(4):
+        assert np.isclose(S1[0, i], salib.first_order(Y[0], Y[2 + i], Y[1]), rtol=1e-10, atol=1e-12)
+        assert np.isclose(ST[0, i], salib.total_order(Y[0], Y[2 + i], Y[1]), rtol=1e-10, atol=1e-12)
+    # the same through SALib's own layout: rows A, A_B^(1..k), B for each base point
+    flat = np.stack([Y[0], *Y[2:], Y[1]], axis=1).ravel()
+    problem = {"num_vars": 4, "names": list("abcd"), "bounds": [[0, 1]] * 4}
+    out = salib.analyze(problem, flat, calc_second_order=False, num_resamples=10, print_to_console=False,
+                        seed=1)
+    assert np.allclose(out["ST"], ST[0], atol=1e-10)
+    assert np.allclose(out["S1"], S1[0], atol=0.02)          # SALib centres the outputs first
