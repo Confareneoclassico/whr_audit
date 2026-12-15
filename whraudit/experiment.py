@@ -63,6 +63,9 @@ OUTPUT_LABELS = {
     "Y6": "GDP share of importance", "Y7": "top-20 countries whose largest contribution is GDP",
     "Y8": "Kendall distance to the Table 20 order", "Y9": "GDP most important",
     "Y10": "anchor's predicted score"}
+# outputs taking integer values get probability mass functions in delta
+INTEGER = {"Y1": True, "Y2": True, "Y3": False, "Y4": True, "Y5": True, "Y6": False, "Y7": True,
+           "Y8": True, "Y9": True, "Y10": False}
 N_MODES = 3                      # face-to-face, telephone, web
 
 

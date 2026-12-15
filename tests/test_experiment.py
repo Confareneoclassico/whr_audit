@@ -143,3 +143,18 @@ def test_windows(S):
     w = (S.m[3][has] - mp[has]) / (S.m[0][has] - mp[has])
     assert np.all((w > 0) & (w < 1))
     assert np.all(S.p_tel + S.p_web <= 1 + 1e-12)
+
+
+def test_the_model_runs_through_the_sensitivity_driver(S):
+    """Plumbing only, at a tiny N and with the placeholder calibration: every
+    output gets every index family, and the seeds get no given-data index."""
+    from whraudit import sensitivity as sa
+    out = sa.sequential(lambda X: ex.run(S, X), ex.INPUTS, ex.INTEGER, seed=5, m0=5, m_max=6, R=10,
+                        log=lambda s: None)
+    assert set(out["indices"]) == set(ex.OUTPUTS)
+    for o in ex.OUTPUTS:
+        for f in sa.FAMILIES:
+            point, reps = out["indices"][o][f]
+            assert point.shape == (ex.K,) and reps.shape == (10, ex.K)
+        assert np.isnan(out["indices"][o]["ot"][0][[0, 4]]).all()
+    assert out["Y"]["Y5"].shape == (ex.K + 2, out["N"], 10)
