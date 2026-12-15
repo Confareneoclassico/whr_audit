@@ -1,6 +1,6 @@
 # Data registry
 
-Status on 15 December 2026. Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047) and registered on the GFS Registry on 14 December 2026 (doi:10.17605/OSF.IO/WJKER). Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (38 files, the World Bank classification added on 1 December). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
+Status on 15 December 2026. Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047) and registered on the GFS Registry on 14 December 2026 (doi:10.17605/OSF.IO/WJKER). The analysis code was deposited on Zenodo on 15 December 2026 (doi:10.5281/zenodo.25232437, files restricted), before any of the restricted files was opened. Files fetched by `scripts/00_fetch_public.py` are pinned by SHA-256 in `data/pins.sha256` (38 files, the World Bank classification added on 1 December). The hashes of the WHR 2026 file, its Statistical Appendix and the GFS waves 1-2 file equal those of the copies used in the pilot.
 
 ## Public sources fetched by script (data/raw/)
 

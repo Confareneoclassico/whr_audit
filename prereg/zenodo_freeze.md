@@ -35,6 +35,8 @@ Keywords, one per field: World Happiness Report, Cantril ladder, life evaluation
 
 Related works: References, 10.17605/OSF.IO/3JTZ8 (DOI, Dataset), the Global Flourishing Study data, whose citation the GFS data agreements require. After step 6 also: Is referenced by, the DOI of the GFS registration.
 
-## Code deposit, later
+## Code deposit
 
 Before any confirmatory result is computed, the analysis code goes to a second Zenodo record, published with its files restricted (Zenodo keeps the metadata public). Its description gives the SHA-256 of the code archive and the hash of the commit it comes from, and refers to the protocol's DOI. The files are made public when the paper is submitted.
+
+Done on 15 December 2026: doi:10.5281/zenodo.25232437 (concept doi:10.5281/zenodo.25232436), resource type Software, version 1.0, MIT licence, record public and files restricted, access requests off. The file is `whr_audit_analysis_v1.0.zip` (450,571 bytes, SHA-256 10d51e67c14d14519e747f23ba0a52f5a2ba517d2edb3e150561941ed623c206, MD5 0502e2680f6b237647a36b40da530069), the `git archive` of commit 98bd5485a3c5509bac50ec188207f023437b949d. Related works: is supplement to the protocol (10.5281/zenodo.25015047) and to the GFS registration (10.17605/OSF.IO/WJKER), references the GFS data (10.17605/OSF.IO/3JTZ8). Checked through the API after publication: DOI, access, file size and MD5 as above, and the file list refused to anonymous requests. The same archive, unpacked on Sam's computer, passes the 56 tests. At submission: make the files public, make the repository public and tag the deposited commit.
