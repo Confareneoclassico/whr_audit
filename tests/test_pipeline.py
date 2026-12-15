@@ -89,3 +89,30 @@ def test_transcribed_coefficients_reproduce_the_published_bars():
             printed = coef.loc[(edition, k)]
             digits = len(str(abs(printed)).split(".")[1])
             assert abs(implied - printed) <= 0.5 * 10 ** -digits + 1e-9, (edition, k, implied, printed)
+
+
+@pytest.mark.slow
+def test_companion_convergence_table_reproduces_the_stopping_rule(tmp_path):
+    """scripts/31_companion_convergence_table.py recomputes the indices at N/2;
+    the worst value of each criterion over outputs and metrics must equal the
+    one the run logged at its final N."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    synthetic.gfs_wide(raw / "gfs.csv")
+    out = tmp_path / "out"
+    gfs, _ = microdata.read_all([microdata.gfs_source(raw / "gfs.csv", 3)])
+    pipeline.companion_run("GFS", gfs, out, m0=5, m_max=6, R=50)
+    script = Path(__file__).resolve().parents[1] / "scripts" / "31_companion_convergence_table.py"
+    r = subprocess.run([sys.executable, "-I", str(script), "--dataset", "GFS", "--gfs", str(raw / "gfs.csv"),
+                        "--out", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    d = out / "companion" / "GFS"
+    t = pd.read_csv(d / "convergence_final.csv")
+    last = pd.read_csv(d / "convergence.csv").iloc[-1]
+    for c in ["widest", "screening", "ranking", "change"]:
+        assert t[c].max() == pytest.approx(last[c], rel=1e-9, abs=1e-12), c
+    assert set(json.loads((d / "run.json").read_text())["not converged"]) == \
+        {f"{o} {m}" for o, m in t.loc[~t.converged, ["output", "metric"]].itertuples(index=False)}
