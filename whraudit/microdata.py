@@ -142,7 +142,7 @@ def read(src, iso2=None):
         out["mode"] = (m.map(src.mode_codes) if src.mode_codes
                        else m.astype("Int64").astype(str).replace("<NA>", np.nan)).fillna("unknown")
     else:
-        out["mode"] = src.mode
+        out["mode"] = src.mode or "unknown"
     out["weight"] = num(wanted["weight"])
     for v in ["stratum", "psu"]:
         out[v] = raw[wanted[v]].str.strip().replace("", np.nan) if v in wanted else np.nan

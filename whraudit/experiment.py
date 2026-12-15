@@ -427,6 +427,21 @@ def decomposition_outputs(S, score, X, cache):
 
 
 # ------------------------------------------------------------------------ run
+def published_outputs(S):
+    """Outputs of the published configuration: the published means with no
+    added error (ties of the three-decimal means broken by the published
+    ranks) and every categorical input at its published level."""
+    score = (S.published - 1e-9 * np.arange(len(S.published)))[None, :]
+    o = ranking_outputs(S, score)
+    o.update(decomposition_outputs(S, S.published[None, :], np.full((1, K), 0.01), {}))
+    return {k: v[0] for k, v in o.items()}
+
+
+def all_ranks(S, X, batch=4096):
+    """Ranks of all 147 countries in the runs X (for the uncertainty analysis)."""
+    return np.vstack([ranks_of(scores(S, X[i:i + batch])) for i in range(0, len(X), batch)])
+
+
 def run(S, X, batch=4096, cache=None):
     """Outputs Y1-Y10 of the runs X (shape (n, 14)). Y5 has shape (n, 10)."""
     cache = {} if cache is None else cache

@@ -91,10 +91,12 @@ def weightings(frame):
 
 def dominant_modes(frame):
     """Dominant mode of each country and round (None: no known mode)."""
-    known = frame[frame["mode"] != "unknown"]
+    known = frame[frame["mode"].notna() & (frame["mode"] != "unknown")]
     out = {}
     for key, s in known.groupby(["round", "iso3"]):
         n = s["mode"].value_counts()
+        if n.empty:
+            continue
         rank = {m: (MODE_ORDER.index(m) if m in MODE_ORDER else len(MODE_ORDER)) for m in n.index}
         out[key] = sorted(n.index, key=lambda m: (-n[m], rank[m], m))[0]
     return out

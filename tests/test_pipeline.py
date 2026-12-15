@@ -1,0 +1,62 @@
+"""End-to-end check of the confirmatory pipeline on synthetic microdata at a
+tiny sample size: every step runs and writes its outputs. No estimate from
+real survey data is made, and the numbers are not looked at."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import synthetic
+from whraudit import microdata, pipeline, whr
+
+
+@pytest.mark.slow
+def test_pipeline_end_to_end(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    synthetic.gfs_wide(raw / "gfs.csv")
+    synthetic.ess_archives(raw)
+    synthetic.evs_archive(raw)
+    out = tmp_path / "out"
+    gfs, _ = microdata.read_all([microdata.gfs_source(raw / "gfs.csv", w) for w in (1, 2, 3)])
+    ess, _ = microdata.read_all(microdata.ess_sources(raw))
+    evs, _ = microdata.read_all([microdata.evs_wvs_source(raw)])
+    cy, panel = synthetic.mode_inputs(whr.current())
+    C = pipeline.calibrate(out, gfs, ess, cy=cy, panel=panel, R=100)
+    assert C.tau.shape == (3, 2) and np.all(C.tau[:, 0] <= C.tau[:, 1])
+    assert np.isfinite(C.offsets).sum() == 23
+    pipeline.experiment_run(out, m0=5, m_max=6, R=20)
+    for name, frame in [("GFS", gfs), ("ESS", ess), ("EVS/WVS", evs)]:
+        pipeline.companion_run(name, frame, out, m0=5, m_max=5, R=20)
+    res = pipeline.hypotheses_run(out)
+    assert set(res) == {"H1", "H2", "H3", "H4", "H5"}
+    files = ["calibration/calibration.npz", "calibration/calibration.json", "calibration/mode_model.txt",
+             "experiment/indices.csv", "experiment/uncertainty.csv", "experiment/ranks.csv",
+             "experiment/convergence.csv", "experiment/agreement_by_output.csv", "experiment/shifts.csv",
+             "companion/ESS/indices.csv", "companion/EVS_WVS/ranks.csv", "companion/GFS/setup.json",
+             "hypotheses.json", "hypotheses.tex"]
+    for f in files:
+        assert (out / f).exists(), f
+    ua = pd.read_csv(out / "experiment" / "uncertainty.csv")
+    assert ua.set_index("output").loc["Y1", "published"] == 1
+    assert len(pd.read_csv(out / "experiment" / "ranks.csv")) == 147
+    ess_setup = json.loads((out / "companion" / "ESS" / "setup.json").read_text())
+    assert len(ess_setup["countries"]) == 12                  # the country set holds the three rounds
+
+
+def test_anchors_on_a_synthetic_panel():
+    from whraudit import anchors
+    rows = []
+    for y in (2019, 2020):
+        for i, c in enumerate(["A", "B", "C"]):
+            r = {"year": y, "rank": i + 1, "country": c, "ladder": 7 - i}
+            for j, f in enumerate(whr.FACTORS):
+                r["e_" + f] = [0.5, 0.0, 0.2][(i + j + y) % 3]
+            rows.append(r)
+    t = anchors.anchors_by_edition(pd.DataFrame(rows))
+    assert len(t) == 12 and set(t.edition) == {2020, 2021}
+    assert (t.anchor_bar == 0).all() and np.allclose(t.gap_ladder, 0.2)
+    coef = pd.DataFrame({"edition": 2021, "factor": whr.FACTORS, "beta": 0.4})
+    t2 = anchors.anchors_by_edition(pd.DataFrame(rows), coef)
+    assert np.allclose(t2[t2.edition == 2021].gap_factor_units, 0.5)

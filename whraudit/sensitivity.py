@@ -75,6 +75,7 @@ def sobol_indices(fA, fB, fAB, W):
     k = fAB.shape[0]
     S1 = np.empty((W.shape[0], k))
     ST = np.empty((W.shape[0], k))
+    vt = np.where(vt > 0, vt, np.nan)          # a constant output has no indices
     for i in range(k):
         S1[:, i] = (W @ (fB * (fAB[i] - fA))).sum(axis=1) / n[:, 0] / vt
         ST[:, i] = (W @ (fA - fAB[i]) ** 2).sum(axis=1) / (2 * n[:, 0]) / vt
@@ -305,7 +306,7 @@ def analyse(blocks_X, blocks_Y, inputs, integer, R=1000, boot_seed=20261215, M=N
         vs = sum(r[2] for r in mine)
         for f in ["delta", "ot", "loc", "scale", "shape"]:
             full = np.full((R + 1, k), np.nan)
-            full[:, gd_inputs] = sum(r[1][f] for r in mine) / vs[:, None]
+            full[:, gd_inputs] = sum(r[1][f] for r in mine) / np.where(vs > 0, vs, np.nan)[:, None]
             out[name][f] = (full[0], full[1:])
         sh = [np.full(1, np.nan) for _ in range(k)]
         for j, i in enumerate(gd_inputs):

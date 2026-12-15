@@ -61,3 +61,75 @@ def gfs_csv(path, seed=2):
         df[f"ANNUAL_WEIGHT_C{w}"] = wt
     df.to_csv(path, index=False)
     return df
+
+
+def gfs_wide(path, n=450, seed=10):
+    """A wide GFS-shaped file with the 23 countries and waves 1-3."""
+    rng = np.random.default_rng(seed)
+    parts = []
+    for code in microdata.GFS_COUNTRIES:
+        mu = rng.uniform(4, 8)
+        k = n
+        df = pd.DataFrame({"COUNTRY": code, "STRATA": rng.integers(1, 5, k), "PSU": rng.integers(1, 11, k),
+                           "MODE_ANNUAL": rng.choice([1, 2, 3], k, p=[0.2, 0.2, 0.6])})
+        for w in (1, 2, 3):
+            lat = mu + rng.normal(0, 2, k)
+            for v, s in [("WB_TODAY", 0), ("LIFE_SAT", rng.normal(0.3, 0.3)), ("HAPPY", 0.5)]:
+                x = np.clip(np.round(lat + s + rng.normal(0, 0.7, k)), 0, 10).astype(object)
+                x[rng.random(k) < 0.04] = 98
+                x[rng.random(k) < 0.02] = ""
+                df[f"{v}_Y{w}"] = x
+            df[f"ANNUAL_WEIGHT_C{w}"] = rng.lognormal(0, 0.4, k)
+        parts.append(df)
+    pd.concat(parts, ignore_index=True).to_csv(path, index=False)
+
+
+def _ess(rng, countries, n):
+    rows = []
+    for c in countries:
+        mu = rng.uniform(5, 8)
+        lat = mu + rng.normal(0, 2, n)
+        rows.append(pd.DataFrame({
+            "cntry": c, "stflife": np.where(rng.random(n) < 0.03, 88, np.clip(np.round(lat), 0, 10)),
+            "happy": np.where(rng.random(n) < 0.03, 77, np.clip(np.round(lat + 0.4), 0, 10)),
+            "anweight": rng.lognormal(0, 0.3, n), "stratum": rng.integers(1, 6, n), "psu": rng.integers(1, 40, n)}))
+    return pd.concat(rows, ignore_index=True)
+
+
+def ess_archives(folder, n=420, seed=11):
+    import zipfile
+    rng = np.random.default_rng(seed)
+    common = ["FI", "DK", "DE", "FR", "GB", "ES", "IT", "PL", "CZ", "SE", "NL", "IE"]
+    files = {"ESS9e03_3": common, "ESS10e03_3": [c for c in common if c not in ("DE", "ES", "PL", "SE")],
+             "ESS10SCe03_2": ["DE", "ES", "PL", "SE"], "ESS11e04_2": common, "ESS11SC_CZ_e03": ["CZ"]}
+    for f, cs in files.items():
+        with zipfile.ZipFile(folder / f"{f}.zip", "w") as z:
+            z.writestr(f"{f}.csv", _ess(rng, cs, n).to_csv(index=False))
+
+
+def evs_archive(folder, n=500, seed=12):
+    import zipfile
+    rng = np.random.default_rng(seed)
+    rows = []
+    for c in ["DE", "JP", "BR", "NG", "IN", "FI", "MX", "EG", "ID", "AR", "TR", "PH", "US", "KE", "PK"]:
+        lat = rng.uniform(4, 8) + rng.normal(0, 2, n)
+        rows.append(pd.DataFrame({"cntry_AN": c, "A170": np.where(rng.random(n) < 0.03, -1,
+                                                                  np.clip(np.round(lat), 1, 10)),
+                                  "gwght": rng.lognormal(0, 0.3, n), "study": rng.choice([1, 2], n)}))
+    with zipfile.ZipFile(folder / "F00012158-EVS_WVS_Joint_Csv_v5_0.zip", "w") as z:
+        z.writestr("EVS_WVS_Joint_Csv_v5_0.csv", pd.concat(rows).to_csv(index=False))
+
+
+def mode_inputs(current, seed=13):
+    """A synthetic Gallup country-year table and WHR panel for the mode model,
+    so that no estimate is made from the real panel before the code deposit."""
+    rng = np.random.default_rng(seed)
+    cy, panel = [], []
+    for c in current.iso3:
+        a = rng.uniform(4, 7)
+        for y in range(2012, 2026):
+            t = rng.dirichlet([2, 2, 1]) * 1000
+            cy.append({"iso3": c, "year": y, "total": 1000, "f2f": t[0], "tel": t[1], "web": t[2]})
+        for y in range(2014, 2026):
+            panel.append({"iso3": c, "year": y, "ladder": a + rng.normal(0, 0.2)})
+    return pd.DataFrame(cy), pd.DataFrame(panel)

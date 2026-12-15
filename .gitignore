@@ -24,3 +24,4 @@ prereg/*.pdf
 
 # generated from pinned public files at run time
 data/derived/
+outputs/

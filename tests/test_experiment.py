@@ -158,3 +158,10 @@ def test_the_model_runs_through_the_sensitivity_driver(S):
             assert point.shape == (ex.K,) and reps.shape == (10, ex.K)
         assert np.isnan(out["indices"][o]["ot"][0][[0, 4]]).all()
     assert out["Y"]["Y5"].shape == (ex.K + 2, out["N"], 10)
+
+
+def test_published_outputs(S):
+    o = ex.published_outputs(S)
+    assert o["Y1"] == 1 and o["Y2"] == 1 and o["Y3"] == pytest.approx(1) and o["Y4"] == 0
+    assert np.array_equal(o["Y5"], np.arange(1, 11)) and o["Y10"] == pytest.approx(1.1633, abs=1e-4)
+    assert o["Y6"] == pytest.approx(0.34, abs=0.005) and o["Y7"] == 20 and o["Y8"] == 0 and o["Y9"] == 1
