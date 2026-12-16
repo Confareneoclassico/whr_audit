@@ -141,7 +141,8 @@ def table(P, name, caption, label, header, rows, align, note=None, size=r"\small
     (P / "tables" / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
 
-def longtable(P, name, caption, label, header, rows, align, note=None, size=r"\footnotesize", colsep=None):
+def longtable(P, name, caption, label, header, rows, align, note=None, size=r"\footnotesize", colsep=None,
+              note_width=r"0.95\linewidth"):
     n = len(header)
     lines = [r"\begingroup" + size] + ([rf"\setlength{{\tabcolsep}}{{{colsep}}}"] if colsep else [])
     lines += [rf"\begin{{longtable}}{{{align}}}", rf"\caption{{{caption}}}\label{{{label}}}\\", r"\toprule",
@@ -149,7 +150,7 @@ def longtable(P, name, caption, label, header, rows, align, note=None, size=r"\f
               rf"\multicolumn{{{n}}}{{l}}{{\footnotesize Table~\ref{{{label}}}, continued}}\\", r"\toprule",
               " & ".join(header) + r" \\", r"\midrule", r"\endhead", r"\bottomrule"]
     if note:
-        lines += [rf"\multicolumn{{{n}}}{{p{{0.95\linewidth}}}}{{\footnotesize {note}}}\\"]
+        lines += [rf"\multicolumn{{{n}}}{{p{{{note_width}}}}}{{\footnotesize {note}}}\\"]
     lines += [r"\endlastfoot"] + _rows(rows) + [r"\end{longtable}", r"\endgroup"]
     (P / "tables" / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
@@ -563,6 +564,8 @@ def tab_shifts(O, P):
     cols = ["YC1", "YC3", "YC4"]
     for lab, key, d in O.companions:
         s_ = pd.read_csv(d / "shifts.csv")
+        if "YC3" not in set(pd.read_csv(d / "indices.csv").output):          # YC3 constant in the run
+            s_ = s_[s_.output != "YC3"]
         rows.append(group(lab, 4))
         for name, kind, n in O.inputs(key, d):
             if kind != "categorical" or n == 1:
@@ -574,7 +577,7 @@ def tab_shifts(O, P):
     longtable(P, "tab_shifts_companion", r"Direction of the effects of the categorical inputs of the companion experiment: mean of each output over the runs at each level of the input minus its overall mean, by dataset.",
               "tab:shifts_companion", ["Input and level"] + cols, rows, "lrrr",
               note=r"Units: Kendall's $\tau_b$ (YC1), probability (YC3) and pairs of countries (YC4). A dash: YC3 is constant in the run. Inputs with a single level in a dataset are left out.",
-              size=r"\scriptsize")
+              size=r"\scriptsize", note_width="8cm")
 
 
 # ---------------------------------------------------------------- figures
