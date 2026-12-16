@@ -6,7 +6,7 @@ Status: protocol version 1.0, frozen on 9 December 2026 (tag `prereg-v1.0`, Zeno
 
 ## Layout
 
-`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`), the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`) and the steps of the freeze and of its Zenodo record (`zenodo_freeze.md`). `whraudit/` is the analysis code: the WHR data and the Gallup interview modes (`whr.py`, `gallup.py`), the main experiment (`experiment.py`), the estimators, bootstrap and convergence loop (`sensitivity.py`), the survey microdata (`microdata.py`, `survey.py`), the calibration (`calibration.py`), the companion experiment (`companion.py`), the decisions of H1-H5 (`hypotheses.py`), the tables (`report.py`, `anchors.py`), the results document (`results.py`) and the steps that tie them together (`pipeline.py`). `scripts/` holds the numbered steps. `tests/` checks every part on public data and synthetic microdata. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol and the rules fixed while writing the code.
+`prereg/` holds the protocol (`preregistration.tex`, built with `latexmk -pdf`), the answers for the Global Flourishing Study Registry form (`gfs_registry_form.md`) and the steps of the freeze and of its Zenodo record (`zenodo_freeze.md`). `whraudit/` is the analysis code: the WHR data and the Gallup interview modes (`whr.py`, `gallup.py`), the main experiment (`experiment.py`), the estimators, bootstrap and convergence loop (`sensitivity.py`), the survey microdata (`microdata.py`, `survey.py`), the calibration (`calibration.py`), the companion experiment (`companion.py`), the decisions of H1-H5 (`hypotheses.py`), the tables (`report.py`, `anchors.py`), the results document (`results.py`), the replay of the sequential design with a record of every sample size (`history.py`) and the steps that tie them together (`pipeline.py`). `scripts/` holds the numbered steps. `tests/` checks every part on public data and synthetic microdata. `pilot/` holds the exploratory scripts exactly as they were run, with their outputs. `DATA.md` is the data registry (sources, terms, access status) and `DEVIATIONS.md` records departures from the protocol and the rules fixed while writing the code.
 
 ## Reproducing the pilot
 
@@ -38,6 +38,15 @@ The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Two 
     python3 -I scripts/21_convergence_table.py --out <out>
     python3 -I scripts/31_companion_convergence_table.py --dataset GFS --gfs <csv> --out <out>
     python3 -I scripts/50_results.py --out <out> --paper <folder> --compile
+
+Each run logged, at every N, only the largest value of each convergence statistic. Two more reporting steps replay the runs step for step from the same inputs, check that they reproduce them, and keep every index with its interval and the four statistics of every output and metric at every N (`22` for the main experiment, `32` once for each companion run, with the dataset's arguments):
+
+    python3 -I scripts/22_convergence_history.py --out <out> --workers 3
+    python3 -I scripts/32_companion_convergence_history.py --dataset GFS --gfs <csv> --out <out> --workers 3
+
+Beyond the protocol, and reported apart as exploratory (`DEVIATIONS.md`), `60` carries one run past the cap of N = 2^16, up to `--m-max` (19 by default), with the same stopping rule, writing to a folder of its own:
+
+    python3 -I scripts/60_beyond_the_cap.py --dataset main --out <out> --dest <folder> --workers 3
 
 The paper folder holds results from GFS wave 3, so it stays on the author's computer like the output folder, and only the template is tracked. Variable names that differ from the defaults of `whraudit/microdata.py` are passed with `--names names.json`; any such change is recorded in `DEVIATIONS.md` before results are computed. Seeds are fixed in the code.
 
