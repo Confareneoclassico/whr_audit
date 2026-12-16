@@ -740,7 +740,7 @@ def _shift_curve(sh, o, name):
 def fig_shifts_main(O, P):
     plt = _style()
     sh = pd.read_csv(O.E / "shifts.csv")
-    fig, axs = plt.subplots(2, 5, figsize=(W, 3.5), sharex=True)
+    fig, axs = plt.subplots(2, 5, figsize=(W, 3.5), sharex=True, layout="constrained")
     for ax, o in zip(axs.flat, ex.OUTPUTS):
         d = _shift_curve(sh, o, "X14 dummy")
         x3 = _shift_curve(sh, o, "X3 position of tau")
@@ -748,20 +748,20 @@ def fig_shifts_main(O, P):
         ax.plot(d.c, d["shift"], color="#A0A0A0", lw=0.9, label="X14 dummy")
         ax.plot(x3.c, x3["shift"], color=BAR, lw=1.2, label=r"X3 position of $\tau$")
         ax.set_title(o)
-        ax.set_xticks([1, 25, 50])
+        M = int(x3.c.max())
+        ax.set_xticks([1, round(M / 2), M])
         ax.margins(x=0.04)
     h, lab = axs.flat[0].get_legend_handles_labels()
-    fig.legend(h[::-1], lab[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.04))
+    fig.legend(h[::-1], lab[::-1], loc="outside upper center", ncol=2)
     fig.supxlabel("Class of the input, from its lowest to its highest values", fontsize=STYLE["axes.labelsize"])
     fig.supylabel("Class mean minus overall mean", fontsize=STYLE["axes.labelsize"])
-    fig.tight_layout(h_pad=0.8, w_pad=0.6)
     _save(fig, P, "fig_shifts_main.pdf", plt)
 
 
 def fig_shifts_companion(O, P):
     plt = _style()
     comps = O.companions
-    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.3), sharex=True, squeeze=False)
+    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.3), sharex=True, squeeze=False, layout="constrained")
     for j, (lab, key, d) in enumerate(comps):
         sh = pd.read_csv(d / "shifts.csv")
         for i, o in enumerate(["YC1", "YC4"]):
@@ -771,16 +771,16 @@ def fig_shifts_companion(O, P):
             ax.axhline(0, color="#9A9A9A", lw=0.6)
             ax.plot(dm.c, dm["shift"], color="#A0A0A0", lw=0.9, label="C7 dummy")
             ax.plot(c3.c, c3["shift"], color=BAR, lw=1.2, label="C3 transformation")
-            ax.set_xticks([1, 25, 50])
+            M = int(c3.c.max())
+            ax.set_xticks([1, round(M / 2), M])
             ax.margins(x=0.04)
             if i == 0:
-                ax.set_title(lab.replace("--", "–"))
+                ax.set_title(lab.replace("--", "\u2013"))
             if j == 0:
                 ax.set_ylabel(f"{o}: class mean\nminus overall mean")
     h, lab = axs[0, 0].get_legend_handles_labels()
-    fig.legend(h[::-1], lab[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.05))
+    fig.legend(h[::-1], lab[::-1], loc="outside upper center", ncol=2)
     fig.supxlabel("Class of C3, from $c=-3$ to $c=3$", fontsize=STYLE["axes.labelsize"])
-    fig.tight_layout(h_pad=0.8, w_pad=0.6)
     _save(fig, P, "fig_shifts_companion.pdf", plt)
 
 
