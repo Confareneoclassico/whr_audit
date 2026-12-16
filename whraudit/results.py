@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import companion as cp, experiment as ex, hypotheses, pipeline, whr
+from . import companion as cp, experiment as ex, hypotheses, pipeline, sensitivity as sa, whr
 from .sensitivity import CRITERIA
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "paper" / "results.tex"
@@ -74,6 +74,10 @@ RUN_STYLE = {"main": (PUB, "o", 1.5, 4.0), "GFS": ("#0072B2", "s", 1.0, 3.4), "E
              "ESS": ("#009E73", "D", 1.0, 3.0), "GFS waves 1-3": ("#CC79A7", "v", 1.0, 3.8)}
 CRIT_TITLE = {"widest": "Widest interval", "screening": "Screening statistic", "ranking": "Ranking statistic",
               "change": "Largest change from $N/2$ to $N$"}
+# the three largest indices at the last N in the figures of convergence of the indices: colour and marker
+TOP_STYLE = [("#1F3B63", "o"), ("#B5560B", "s"), ("#1B7A6E", "^")]
+METRIC_NAME = {"S1": "First-order index $S_1$", "ST": "Total-order index $S_T$", "delta": r"Moment-independent $\delta$",
+               "ot": "Optimal-transport index"}
 
 
 # ------------------------------------------------------------- formatting
@@ -561,7 +565,7 @@ def tab_shifts(O, P):
         for lev in ex.LEVEL_LABELS[name]:
             s = sh[(sh.input == name) & (sh["class"].astype(str) == lev)].set_index("output")["shift"]
             rows.append([r"\quad " + esc(lev)] + [fz(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in ex.OUTPUTS])
-    table(P, "tab_shifts_main", r"Direction of the effects of the categorical inputs of the experiment: mean of each output over the runs at each level of the input minus its overall mean (protocol, Section 6).",
+    table(P, "tab_shifts_main", r"Conditional means of the outputs of the experiment at each level of its categorical inputs (first-order effects, protocol, Section 6): mean of each output over the runs at the level, in which every other input varies over its whole range, minus its overall mean.",
           "tab:shifts_main", ["Input and level"] + list(ex.OUTPUTS), rows, "l" + "r" * len(ex.OUTPUTS),
           note=rf"Over the {2 * O.N:,} runs of matrices A and B. Units: ranks (Y1, and for Y5 the mean rank of the published top ten), probability (Y2, Y9), Kendall's $\tau_b$ (Y3), countries (Y4, Y7), share of importance (Y6), Kendall distance (Y8) and ladder points (Y10). The inputs X9--X13 act on the decomposition only, so their shifts for Y1--Y5 are sampling noise.",
           size=r"\scriptsize", colsep="3pt")
@@ -579,7 +583,7 @@ def tab_shifts(O, P):
             for c, lev in enumerate(_levels(key, name, n)):
                 s = s_[(s_.input == name) & (s_["class"].astype(str) == str(c + 1))].set_index("output")["shift"]
                 rows.append([r"\qquad " + esc(lev)] + [fz(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in cols])
-    longtable(P, "tab_shifts_companion", r"Direction of the effects of the categorical inputs of the companion experiment: mean of each output over the runs at each level of the input minus its overall mean, by dataset.",
+    longtable(P, "tab_shifts_companion", r"Conditional means of the outputs of the companion experiment at each level of its categorical inputs (first-order effects), by dataset: mean of each output over the runs at the level, in which every other input varies over its whole range, minus its overall mean.",
               "tab:shifts_companion", ["Input and level"] + cols, rows, "lrrr",
               note=r"Units: Kendall's $\tau_b$ (YC1), probability (YC3) and pairs of countries (YC4). A dash: YC3 is constant in the run. Inputs with a single level in a dataset are left out.",
               size=r"\scriptsize", note_width="8cm")
@@ -752,51 +756,197 @@ def _shift_curve(sh, o, name):
     return s.sort_values("c")
 
 
+INDICATORS = {"Y2", "Y9", "YC3"}                    # outputs that are 0 or 1: their class means are shares
+
+
+def _class_bands(O, key, d, name, outputs):
+    """For each output, over the runs of matrices A and B in each class of the
+    continuous input name: the class mean and the 5th and 95th percentiles,
+    minus the overall mean. The classes are those of the analysis, from the
+    Sobol' points of the run rebuilt with its seed; the class means must
+    equal the saved shifts (shifts.csv). A vector output is the mean of its
+    components, as its shifts are."""
+    inputs = O.inputs(key, d)
+    k = len(inputs)
+    i = [n for n, _, _ in inputs].index(name)
+    N = int(json.loads((d / "run.json").read_text())["N"])
+    seed = pipeline.SEED_MAIN if key == "main" else pipeline.SEED_COMPANION[key]
+    base = sa.Design(k, seed).base(int(np.log2(N)))
+    _, kind, levels = inputs[i]
+    M = _M(N)
+    cls = sa.classes_of(np.concatenate([base[:, i], base[:, k + i]]), kind, levels, M)
+    AB = np.load(d / "outputs_AB.npz")
+    sh = pd.read_csv(d / "shifts.csv")
+    out = {}
+    for o in outputs:
+        y = np.asarray(AB[o], float)
+        y = (y.mean(axis=-1) if y.ndim == 3 else y).reshape(-1)
+        mu = y.mean()
+        rows = [(c + 1, y[cls == c].mean() - mu, *(np.percentile(y[cls == c], [5, 95]) - mu)) for c in range(M)]
+        t = pd.DataFrame(rows, columns=["c", "shift", "lo", "hi"])
+        ref = _shift_curve(sh, o, name)["shift"].to_numpy()
+        if len(ref) != M or not np.allclose(t["shift"].to_numpy(), ref, rtol=0, atol=1e-9):
+            raise ValueError(f"the class means of {o} over {name} do not reproduce shifts.csv in {d}")
+        out[o] = t
+    return out
+
+
+def _band_panel(ax, t, dm, label, dummy):
+    """One panel of conditional means: the band of the 5th to 95th percentiles
+    in each class (none for a 0-1 output), the class means and the dummy's."""
+    ax.axhline(0, color="#9A9A9A", lw=0.6)
+    if t[["lo", "hi"]].notna().all().all():
+        ax.fill_between(t.c, t.lo, t.hi, color=BAR, alpha=0.2, lw=0, label="5th to 95th percentile in the class")
+    ax.plot(dm.c, dm["shift"], color="#A0A0A0", lw=0.9, label=dummy)
+    ax.plot(t.c, t["shift"], color=BAR, lw=1.2, label=f"Class mean, {label}")
+
+
 def fig_shifts_main(O, P):
     plt = _style()
     sh = pd.read_csv(O.E / "shifts.csv")
-    fig, axs = plt.subplots(2, 5, figsize=(W, 3.5), sharex=True, layout="constrained")
+    bands = _class_bands(O, "main", O.E, "X3 position of tau", ex.OUTPUTS)
+    fig, axs = plt.subplots(2, 5, figsize=(W, 3.8), sharex=True, layout="constrained")
     for ax, o in zip(axs.flat, ex.OUTPUTS):
-        d = _shift_curve(sh, o, "X14 dummy")
-        x3 = _shift_curve(sh, o, "X3 position of tau")
-        ax.axhline(0, color="#9A9A9A", lw=0.6)
-        ax.plot(d.c, d["shift"], color="#A0A0A0", lw=0.9, label="X14 dummy")
-        ax.plot(x3.c, x3["shift"], color=BAR, lw=1.2, label=r"X3 position of $\tau$")
+        t = bands[o].copy()
+        if o in INDICATORS:                           # a band of a 0-1 output spans 0 to 1 and says nothing
+            t[["lo", "hi"]] = np.nan
+        _band_panel(ax, t, _shift_curve(sh, o, "X14 dummy"), r"X3 position of $\tau$", "X14 dummy")
         ax.set_title(o)
-        M = int(x3.c.max())
+        M = int(t.c.max())
         ax.set_xticks([1, round(M / 2), M])
         ax.margins(x=0.04)
     h, lab = axs.flat[0].get_legend_handles_labels()
-    fig.legend(h[::-1], lab[::-1], loc="outside upper center", ncol=2)
-    fig.supxlabel("Class of the input, from its lowest to its highest values", fontsize=STYLE["axes.labelsize"])
-    fig.supylabel("Class mean minus overall mean", fontsize=STYLE["axes.labelsize"])
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Class"), x.startswith("X14")))]
+    fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
+    fig.supxlabel("Class of X3, from the lower to the upper end of the interval of $\\tau$", fontsize=STYLE["axes.labelsize"])
+    fig.supylabel("Output minus its overall mean", fontsize=STYLE["axes.labelsize"])
     _save(fig, P, "fig_shifts_main.pdf", plt)
 
 
 def fig_shifts_companion(O, P):
     plt = _style()
     comps = O.companions
-    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.3), sharex=True, squeeze=False, layout="constrained")
+    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.6), sharex=True, squeeze=False, layout="constrained")
     for j, (lab, key, d) in enumerate(comps):
         sh = pd.read_csv(d / "shifts.csv")
+        bands = _class_bands(O, key, d, "C3 transformation", ["YC1", "YC4"])
         for i, o in enumerate(["YC1", "YC4"]):
             ax = axs[i, j]
-            dm = _shift_curve(sh, o, "C7 dummy")
-            c3 = _shift_curve(sh, o, "C3 transformation")
-            ax.axhline(0, color="#9A9A9A", lw=0.6)
-            ax.plot(dm.c, dm["shift"], color="#A0A0A0", lw=0.9, label="C7 dummy")
-            ax.plot(c3.c, c3["shift"], color=BAR, lw=1.2, label="C3 transformation")
-            M = int(c3.c.max())
+            t = bands[o]
+            _band_panel(ax, t, _shift_curve(sh, o, "C7 dummy"), "C3 transformation", "C7 dummy")
+            M = int(t.c.max())
             ax.set_xticks([1, round(M / 2), M])
             ax.margins(x=0.04)
             if i == 0:
                 ax.set_title(lab.replace("--", "\u2013"))
             if j == 0:
-                ax.set_ylabel(f"{o}: class mean\nminus overall mean")
+                ax.set_ylabel(f"{o} minus\nits overall mean")
     h, lab = axs[0, 0].get_legend_handles_labels()
-    fig.legend(h[::-1], lab[::-1], loc="outside upper center", ncol=2)
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Class"), x.startswith("C7")))]
+    fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
     fig.supxlabel("Class of C3, from $c=-3$ to $c=3$", fontsize=STYLE["axes.labelsize"])
     _save(fig, P, "fig_shifts_companion.pdf", plt)
+
+
+def _index_history(d):
+    """Every index with its 95% interval at every N of a run (the replay of
+    scripts 22 and 32)."""
+    return pd.read_csv(d / "convergence_history.csv")
+
+
+def _apart(fr, gap=0.11, lo=0.04, hi=0.96):
+    """Positions in axes fraction as close as possible to fr, at least gap apart."""
+    order = np.argsort(fr)
+    y = np.clip(np.asarray(fr, float)[order], lo, hi)
+    for _ in range(50):
+        for i in range(1, len(y)):
+            if y[i] - y[i - 1] < gap:
+                mid = (y[i] + y[i - 1]) / 2
+                y[i - 1], y[i] = mid - gap / 2, mid + gap / 2
+        y = np.clip(y, lo, hi)
+        if len(y) < 2 or np.all(np.diff(y) >= gap - 1e-9):
+            break
+    out = np.empty_like(y)
+    out[order] = y
+    return out
+
+
+def _conv_panel(ax, s, dummy, top=3):
+    """The indices of one output and metric over N: the three largest at the
+    last N with their 95% intervals, named at the right, the dummy's (dashed,
+    with its interval) and the others in light grey."""
+    import matplotlib.transforms as mtransforms
+    if s.empty:
+        ax.text(0.5, 0.5, "constant output", transform=ax.transAxes, ha="center", va="center", fontsize=7, color=GREY)
+        ax.set_yticks([])
+        return
+    last = s[s.N == s.N.max()]
+    tops = [n for n in last.sort_values("index", ascending=False).input if n != dummy][:top]
+    for name, g in s.groupby("input"):
+        if name not in tops and name != dummy:
+            ax.plot(g.N, g["index"], color="#CFCFCF", lw=0.6, zorder=1)
+    g = s[s.input == dummy].sort_values("N")
+    if len(g):
+        ax.fill_between(g.N, g.lo, g.hi, color="#9A9A9A", alpha=0.2, lw=0, zorder=2)
+        ax.plot(g.N, g["index"], color=GREY, lw=0.8, ls=(0, (3, 2)), zorder=3)
+    ends = []
+    for r, name in enumerate(tops):
+        col, mk = TOP_STYLE[r]
+        g = s[s.input == name].sort_values("N")
+        ax.fill_between(g.N, g.lo, g.hi, color=col, alpha=0.16, lw=0, zorder=4)
+        ax.plot(g.N, g["index"], color=col, lw=1.0, marker=mk, ms=2.2, mew=0, zorder=5)
+        ends.append((g["index"].iloc[-1], short(name), col))
+    ax.margins(x=0.04, y=0.06)
+    y0, y1 = ax.get_ylim()
+    fr = _apart([(v - y0) / (y1 - y0) for v, _, _ in ends])
+    tr = mtransforms.blended_transform_factory(ax.transData, ax.transAxes)
+    for (v, lab, col), f_ in zip(ends, fr):
+        ax.text(s.N.max() * 1.25, f_, lab, transform=tr, ha="left", va="center", fontsize=7, color=col)
+
+
+def _conv_axes(ax, Ns):
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    ax.set_xscale("log", base=2)
+    ax.xaxis.set_major_locator(FixedLocator(sorted({Ns[0], Ns[len(Ns) // 2], Ns[-1]})))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$2^{{{int(round(np.log2(v)))}}}$"))
+    ax.set_xlim(Ns[0] / 1.25, Ns[-1] * 2.8)
+
+
+def fig_conv_indices_main(O, P, metric):
+    """Convergence of one family of indices of every output of the experiment."""
+    plt = _style()
+    h = _index_history(O.E)
+    h = h[h.metric == metric]
+    Ns = sorted(h.N.unique())
+    fig, axs = plt.subplots(2, 5, figsize=(W, 3.7), sharex=True, layout="constrained")
+    for ax, o in zip(axs.flat, ex.OUTPUTS):
+        _conv_panel(ax, h[h.output == o], "X14 dummy")
+        _conv_axes(ax, Ns)
+        ax.set_title(o)
+    fig.supxlabel("Base sample size $N$", fontsize=STYLE["axes.labelsize"])
+    fig.supylabel(METRIC_NAME[metric], fontsize=STYLE["axes.labelsize"])
+    _save(fig, P, f"fig_conv_{metric}.pdf", plt)
+
+
+def fig_conv_indices_companion(O, P, output):
+    """Convergence of every family of indices of one output in each companion run."""
+    plt = _style()
+    comps = O.companions
+    fig, axs = plt.subplots(len(METRICS), len(comps), figsize=(W, 5.9), sharex=True, squeeze=False, layout="constrained")
+    for j, (lab, key, d) in enumerate(comps):
+        h = _index_history(d)
+        Ns = sorted(h.N.unique())
+        for i, m in enumerate(METRICS):
+            ax = axs[i, j]
+            _conv_panel(ax, h[(h.output == output) & (h.metric == m)], "C7 dummy")
+            _conv_axes(ax, Ns)
+            if i == 0:
+                ax.set_title(lab.replace("--", "\u2013"))
+            if j == 0:
+                ax.set_ylabel(METRIC[m])
+    fig.supxlabel("Base sample size $N$", fontsize=STYLE["axes.labelsize"])
+    _save(fig, P, f"fig_conv_{output}.pdf", plt)
 
 
 def _histories(O):
@@ -947,7 +1097,23 @@ def facts(O):
     F.update(_facts_hypotheses(O))
     F.update(_facts_convergence(O))
     F.update(_facts_convergence_figure(O))
+    F.update(_facts_replay(O))
     return F
+
+
+def _facts_replay(O):
+    """How closely the replay of each run reproduced it (scripts 22 and 32)."""
+    ds = []
+    for lab, key, d in O.runs:
+        c = json.loads((d / "replay_check.json").read_text())
+        ds += [c["largest difference of the statistics at every N"], c["largest difference of the indices at the last N"]]
+    if max(ds) == 0:
+        how = "exactly"
+    else:
+        mant, exp = f"{max(ds):.1e}".split("e")
+        how = f"to within ${mant}\\times 10^{{{int(exp)}}}$"
+    return {"factReplay": (f"Each replay reproduced the statistics that its run had logged at every sample size and the run's "
+                           f"indices at the last one {how}.")}
 
 
 def _facts_convergence_figure(O):
@@ -1165,6 +1331,11 @@ def write(out, paper):
     if O.companions:
         fig_shifts_companion(O, P)
     fig_convergence(O, P)
+    for m in METRICS:
+        fig_conv_indices_main(O, P, m)
+    if O.companions:
+        for o in ["YC1", "YC4"]:
+            fig_conv_indices_companion(O, P, o)
     write_facts(facts(O), P)
     shutil.copyfile(TEMPLATE, P / "results.tex")
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())

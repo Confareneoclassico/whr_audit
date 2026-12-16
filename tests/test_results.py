@@ -56,6 +56,11 @@ def test_results_document(tmp_path):
             a = full[(full.output == r.output) & (full.metric == r.metric)].set_index("input")["index"]
             b = half[(half.output == r.output) & (half.metric == r.metric)].set_index("input")["index"]
             assert np.nanmax(np.abs(a - b.reindex(a.index))) == pytest.approx(r.change, abs=1e-12), (sub, r.output, r.metric)
+    # the replays with a record of every sample size, which the figures of convergence of the indices read
+    run("22_convergence_history.py", "--out", out, "--m0", 5, "--R", 20)
+    for name, arg in [("GFS", ["--gfs", raw / "gfs.csv"]), ("EVS/WVS", ["--evs-wvs", raw]), ("ESS", ["--ess", raw]),
+                      ("GFS waves 1-3", ["--gfs", raw / "gfs.csv"])]:
+        run("32_companion_convergence_history.py", "--dataset", name, *arg, "--out", out, "--m0", 5, "--R", 20)
     paper = tmp_path / "paper"
     run("50_results.py", "--out", out, "--paper", paper, *(["--compile"] if shutil.which("latexmk") else []))
     tables = {p.stem for p in (paper / "tables").glob("*.tex")}
@@ -65,7 +70,9 @@ def test_results_document(tmp_path):
                       "tab_shifts_main", "tab_shifts_companion"}
     assert {p.stem for p in (paper / "figures").glob("*.pdf")} == {"fig_distributions", "fig_ranks", "fig_indices",
                                                                    "fig_shifts_main", "fig_shifts_companion",
-                                                                   "fig_convergence"}
+                                                                   "fig_convergence", "fig_conv_S1", "fig_conv_ST",
+                                                                   "fig_conv_delta", "fig_conv_ot", "fig_conv_YC1",
+                                                                   "fig_conv_YC4"}
     facts = (paper / "facts.tex").read_text()
     template = (paper / "results.tex").read_text()
     used = set(__import__("re").findall(r"\\(fact[A-Za-z]+)", template))
