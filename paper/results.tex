@@ -109,6 +109,8 @@ Table~\ref{tab:hypotheses} reports each hypothesis over its grid of thresholds (
 
 \factConvWidest{} \factConvScreening{} \factConvChange{} \factConvHyp{}
 
+Figure~\ref{fig:convergence} in the appendix follows the four statistics of the stopping rule over the sample sizes of every run, each as the largest value over the outputs and metrics of the run, so that a run would have stopped at the first size at which all four met their thresholds. \factConvFigure
+
 \input{tables/tab_convergence}
 
 % =====================================================================
@@ -142,6 +144,12 @@ Table~\ref{tab:anchors} reports, for each edition from 2020 to 2026, the country
 \centering
 \includegraphics[width=\linewidth]{figures/fig_shifts_companion.pdf}
 \caption{Direction of the effect of C3, the transformation of the answers ($c$ from $-3$ to $3$), on Kendall's $\tau_b$ with the WHR ranking (YC1) and on the pairwise reversals (YC4) in each dataset: mean of the output in each of the \factM{} equiprobable classes of C3 minus its overall mean, with the dummy C7 for reference.}\label{fig:shifts_companion}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_convergence.pdf}
+\caption{Convergence of the sequential design: the four statistics of \citet{sarrazin2016} at each base sample size $N$ of every run, each the largest value over the outputs and metrics of the run as the run logged it, with the threshold of the stopping rule. (a) Widest 95\% bootstrap interval of an index, (b) screening statistic, the widest interval among the indices below 0.05, (c) ranking statistic, the 95th percentile of the adjusted rank difference between bootstrap replicates, and (d) largest change of an index between $N/2$ and $N$, from the second size on. Logarithmic axes. \factConvFigNote{} The GFS waves 1--3 run is exploratory.}\label{fig:convergence}
 \end{figure}
 
 \begin{thebibliography}{99}

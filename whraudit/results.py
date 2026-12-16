@@ -69,6 +69,11 @@ STYLE = {"axes.labelsize": 9.0, "axes.linewidth": 0.6, "axes.spines.right": Fals
          "xtick.major.size": 3.0, "xtick.major.width": 0.6, "ytick.labelsize": 7.0, "ytick.major.size": 3.0,
          "ytick.major.width": 0.6}
 BAR, PUB, GREY = "#4C78A8", "#222222", "#6B6B6B"
+# the runs in the figure of convergence: colour (Okabe and Ito), marker, line width and marker size
+RUN_STYLE = {"main": (PUB, "o", 1.5, 4.0), "GFS": ("#0072B2", "s", 1.0, 3.4), "EVS/WVS": ("#E69F00", "^", 1.0, 3.8),
+             "ESS": ("#009E73", "D", 1.0, 3.0), "GFS waves 1-3": ("#CC79A7", "v", 1.0, 3.8)}
+CRIT_TITLE = {"widest": "Widest interval", "screening": "Screening statistic", "ranking": "Ranking statistic",
+              "change": "Largest change from $N/2$ to $N$"}
 
 
 # ------------------------------------------------------------- formatting
@@ -794,6 +799,61 @@ def fig_shifts_companion(O, P):
     _save(fig, P, "fig_shifts_companion.pdf", plt)
 
 
+def _histories(O):
+    """The statistics that each run logged at each sample size (convergence.csv):
+    for each criterion, the largest value over the run's outputs and metrics."""
+    return [(lab, key, pd.read_csv(d / "convergence.csv")) for lab, key, d in O.runs if (d / "convergence.csv").exists()]
+
+
+def _log_ticks(ax, lo, hi):
+    """Ticks at 1, 2 and 5 times the powers of ten over up to two decades, at
+    the powers of ten alone over wider ranges, printed as decimals."""
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    subs = (1, 2, 5) if np.log10(hi / lo) <= 2.2 else (1,)
+    ticks = [m * 10.0 ** e for e in range(int(np.floor(np.log10(lo))), int(np.ceil(np.log10(hi))) + 1) for m in subs]
+    ax.yaxis.set_major_locator(FixedLocator([t for t in ticks if lo <= t <= hi]))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+
+
+def fig_convergence(O, P):
+    """The four statistics of the stopping rule at each base sample size of
+    every run, with the thresholds: a run stops at the first size at which all
+    four are within their thresholds, or at the cap."""
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    plt = _style()
+    H = _histories(O)
+    Ns = sorted({int(n) for _, _, h in H for n in h.N})
+    fig, axs = plt.subplots(2, 2, figsize=(W, 4.4), sharex=True, layout="constrained")
+    for ax, (c, thr), letter in zip(axs.flat, CRITERIA.items(), "abcd"):
+        vals = [thr]
+        for lab, key, h in H:
+            col, mk, lw, ms = RUN_STYLE[key]
+            s = h[["N", c]].dropna()
+            s = s[s[c] > 0]                                  # a zero has no place on a logarithmic axis
+            ax.plot(s.N, s[c], color=col, marker=mk, lw=lw, ms=ms, mec="white", mew=0.4,
+                    label=lab.replace("--", "–"), zorder=4 if key == "main" else 3)
+            vals += list(s[c])
+        ax.axhline(thr, color=GREY, ls=(0, (4, 2.5)), lw=0.9, label="Threshold", zorder=2)
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        lo, hi = min(vals) / 1.4, max(vals) * 1.4
+        ax.set_ylim(lo, hi)
+        _log_ticks(ax, lo, hi)
+        ax.set_title(CRIT_TITLE[c])
+        panel_letter(ax, letter, dx=-0.15)
+    ax = axs.flat[0]
+    ax.xaxis.set_major_locator(FixedLocator(Ns))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$2^{{{int(round(np.log2(v)))}}}$"))
+    ax.set_xlim(Ns[0] / 1.3, Ns[-1] * 1.3)
+    h, lab = axs.flat[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="outside upper center", ncol=3)
+    fig.supxlabel("Base sample size $N$", fontsize=STYLE["axes.labelsize"])
+    fig.supylabel("Largest value over the outputs and metrics of the run", fontsize=STYLE["axes.labelsize"])
+    _save(fig, P, "fig_convergence.pdf", plt)
+
+
 # ------------------------------------------------------------------ facts
 def facts(O):
     """The numbers and result-dependent phrases quoted in the text."""
@@ -886,6 +946,55 @@ def facts(O):
                           + named("fall", "with the largest fall") + ", and " + named("widest", "with the widest interval") + ".")
     F.update(_facts_hypotheses(O))
     F.update(_facts_convergence(O))
+    F.update(_facts_convergence_figure(O))
+    return F
+
+
+def _facts_convergence_figure(O):
+    """What the figure of convergence shows at the last sample size of each
+    run, and how fast the widest interval narrowed."""
+    H = {key: h for lab, key, h in _histories(O)}
+    note = f"YC3 is constant in {degenerate(O)} and is left out of their statistics. " if degenerate(O) else ""
+    if any((h[list(CRITERIA)] == 0).any().any() for h in H.values()):
+        note += "Values of zero are not drawn on the logarithmic axes. "
+    F = {"factConvFigNote": note.strip()}
+    if not H:
+        F["factConvFigure"] = ""
+        return F
+
+    def who(ks):
+        if len(ks) == len(H):
+            return "every run"
+        return and_list("the main experiment" if k == "main" else RUN_PHRASE[k] for k in ks)
+    thr_w, thr_r = CRITERIA["widest"], CRITERIA["ranking"]
+    wid = [k for k, h in H.items() if h.widest.iloc[-1] > thr_w]
+    rank_ok = [k for k, h in H.items() if h.ranking.iloc[-1] < thr_r]
+    since = {}
+    for k in rank_ok:                                      # first size from which the ranking criterion held
+        ok = (H[k].ranking < thr_r).to_numpy()
+        i = len(ok) - 1
+        while i > 0 and ok[i - 1]:
+            i -= 1
+        since[k] = int(H[k].N.iloc[i])
+    parts = []
+    if wid:
+        parts.append(f"At its last sample size the widest interval was still above {thr_w:.2f} in {who(wid)}")
+    if rank_ok:
+        first = min(int(h.N.iloc[0]) for h in H.values())
+        late = max(since.values())
+        tail = "" if late == first else f" from $N=2^{{{int(round(np.log2(late)))}}}$ on"
+        parts.append(("while the" if wid else "The") + f" ranking statistic was below 1 in {who(rank_ok)}{tail}")
+    text = (", ".join(parts) + ".") if parts else ""
+    ratios = np.concatenate([(h.widest.to_numpy()[1:] / h.widest.to_numpy()[:-1]) for h in H.values() if len(h) > 1]) \
+        if any(len(h) > 1 for h in H.values()) else np.array([])
+    ratios = ratios[np.isfinite(ratios) & (ratios > 0)]
+    if ratios.size:
+        lo, hi = f"{ratios.min():.2f}", f"{ratios.max():.2f}"
+        rng = lo if lo == hi else f"{lo} to {hi}"
+        text += f" The widest interval narrowed by a factor of {rng} at each doubling of $N$"
+        text += (r", close to the factor $1/\sqrt{2}\approx0.71$ by which a bootstrap interval narrows when the sample doubles."
+                 if 0.6 <= ratios.min() and ratios.max() <= 0.85 else ".")
+    F["factConvFigure"] = text.strip()
     return F
 
 
@@ -1055,6 +1164,7 @@ def write(out, paper):
     fig_shifts_main(O, P)
     if O.companions:
         fig_shifts_companion(O, P)
+    fig_convergence(O, P)
     write_facts(facts(O), P)
     shutil.copyfile(TEMPLATE, P / "results.tex")
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())

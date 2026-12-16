@@ -64,7 +64,8 @@ def test_results_document(tmp_path):
                       "tab_companion_ua", "tab_companion_sa", "tab_indices_main", "tab_indices_companion", "tab_ot_parts",
                       "tab_shifts_main", "tab_shifts_companion"}
     assert {p.stem for p in (paper / "figures").glob("*.pdf")} == {"fig_distributions", "fig_ranks", "fig_indices",
-                                                                   "fig_shifts_main", "fig_shifts_companion"}
+                                                                   "fig_shifts_main", "fig_shifts_companion",
+                                                                   "fig_convergence"}
     facts = (paper / "facts.tex").read_text()
     template = (paper / "results.tex").read_text()
     used = set(__import__("re").findall(r"\\(fact[A-Za-z]+)", template))
