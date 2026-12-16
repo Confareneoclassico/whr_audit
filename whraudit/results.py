@@ -82,6 +82,13 @@ def esc(s):
     return str(s).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
 
 
+def fz(x, d):
+    """f() for signed shifts, without the sign of a value that rounds to zero."""
+    if x is not None and not (isinstance(x, float) and np.isnan(x)) and round(float(x), d) == 0:
+        x = 0.0
+    return f(x, d)
+
+
 def iv(lo, hi, d=2):
     return f"{f(lo, d)}--{f(hi, d)}"
 
@@ -547,7 +554,7 @@ def tab_shifts(O, P):
         rows.append(group(esc(name), 1 + len(ex.OUTPUTS)))
         for lev in ex.LEVEL_LABELS[name]:
             s = sh[(sh.input == name) & (sh["class"].astype(str) == lev)].set_index("output")["shift"]
-            rows.append([r"\quad " + esc(lev)] + [f(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in ex.OUTPUTS])
+            rows.append([r"\quad " + esc(lev)] + [fz(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in ex.OUTPUTS])
     table(P, "tab_shifts_main", r"Direction of the effects of the categorical inputs of the experiment: mean of each output over the runs at each level of the input minus its overall mean (protocol, Section 6).",
           "tab:shifts_main", ["Input and level"] + list(ex.OUTPUTS), rows, "l" + "r" * len(ex.OUTPUTS),
           note=rf"Over the {2 * O.N:,} runs of matrices A and B. Units: ranks (Y1, and for Y5 the mean rank of the published top ten), probability (Y2, Y9), Kendall's $\tau_b$ (Y3), countries (Y4, Y7), share of importance (Y6), Kendall distance (Y8) and ladder points (Y10). The inputs X9--X13 act on the decomposition only, so their shifts for Y1--Y5 are sampling noise.",
@@ -563,7 +570,7 @@ def tab_shifts(O, P):
             rows.append(group(r"\quad " + name, 4))
             for c, lev in enumerate(_levels(key, name, n)):
                 s = s_[(s_.input == name) & (s_["class"].astype(str) == str(c + 1))].set_index("output")["shift"]
-                rows.append([r"\qquad " + esc(lev)] + [f(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in cols])
+                rows.append([r"\qquad " + esc(lev)] + [fz(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in cols])
     longtable(P, "tab_shifts_companion", r"Direction of the effects of the categorical inputs of the companion experiment: mean of each output over the runs at each level of the input minus its overall mean, by dataset.",
               "tab:shifts_companion", ["Input and level"] + cols, rows, "lrrr",
               note=r"Units: Kendall's $\tau_b$ (YC1), probability (YC3) and pairs of countries (YC4). A dash: YC3 is constant in the run. Inputs with a single level in a dataset are left out.",
