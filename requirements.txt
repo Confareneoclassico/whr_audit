@@ -10,3 +10,5 @@ SALib==1.6.0
 pdfplumber==0.11.10
 pycountry  # only for scripts/01_countries.py, which built data/external/countries.csv
 pytest==9.1.1
+# added for the results document (16 December 2026)
+matplotlib==3.11.2

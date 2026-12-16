@@ -5,7 +5,8 @@ Section 6), as scripts/21_convergence_table.py does for the main experiment.
 The run keeps the indices at N but not those at N/2, so the point estimates
 at N/2 are recomputed on the same Sobol' points from the same microdata,
 which gives the same values. Reporting only: no index or decision changes,
-and nothing is written but companion/<dataset>/convergence_final.csv.
+and nothing is written but companion/<dataset>/convergence_final.csv and the
+point estimates at N/2, companion/<dataset>/indices_half.csv.
   python3 -I scripts/31_companion_convergence_table.py --dataset GFS --gfs <file> --out <output folder>
 """
 import sys
@@ -55,6 +56,9 @@ if __name__ == "__main__":
     n = N // 2
     Yb = {o: np.asarray(v, float).reshape((k + 2, n) + np.shape(v)[1:]) for o, v in Y.items()}
     half, _ = sa.analyse(blocks, Yb, C.inputs, companion.INTEGER, R=0, workers=a.workers)
+    pd.DataFrame([{"output": o, "metric": f, "input": name, "index": v} for o in companion.OUTPUTS
+                  for f in sa.FAMILIES for (name, _, _), v in zip(C.inputs, half[o][f][0])]
+                 ).to_csv(d / "indices_half.csv", index=False)
     rows = []
     for o in companion.OUTPUTS:
         for f in sa.FAMILIES:

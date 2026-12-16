@@ -1,0 +1,1050 @@
+"""Tables, figures and the results document of the paper, read from the
+output folder of the confirmatory analysis (protocol, Sections 5-7).
+
+Reporting only: nothing is estimated here. Every number comes from the files
+that the steps wrote. The numbers quoted in the text of the document are
+written to facts.tex as LaTeX macros, so that the template paper/results.tex
+of the repository holds no result.
+
+write(out, paper) writes paper/tables/*.tex, paper/figures/*.pdf,
+paper/facts.tex and a copy of the template, paper/results.tex.
+"""
+import datetime
+import json
+import shutil
+from math import comb
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import companion as cp, experiment as ex, hypotheses, pipeline, whr
+from .sensitivity import CRITERIA
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "paper" / "results.tex"
+
+# the runs: label in tables, key, folder within the output folder
+RUNS = [("Main experiment", "main", "experiment"),
+        ("GFS wave 3", "GFS", "companion/GFS"),
+        ("EVS/WVS", "EVS/WVS", "companion/EVS_WVS"),
+        (r"ESS rounds 9--11", "ESS", "companion/ESS"),
+        (r"GFS waves 1--3", "GFS waves 1-3", "companion/GFS_waves_1-3")]
+RUN_PHRASE = {"GFS": "the GFS wave 3 run", "EVS/WVS": "the EVS/WVS run", "ESS": "the ESS run",
+              "GFS waves 1-3": "the run on GFS waves 1--3"}
+RUN_SHORT = {"GFS": "GFS wave 3", "EVS/WVS": "EVS/WVS", "ESS": "ESS", "GFS waves 1-3": "GFS waves 1--3"}
+METRICS = ["S1", "ST", "delta", "ot"]
+METRIC = {"S1": "$S_1$", "ST": "$S_T$", "delta": r"$\delta$", "ot": "OT"}
+METRIC_PLURAL = {"S1": "first-order indices", "ST": "total-order indices", "delta": r"$\delta$",
+                 "ot": "optimal-transport indices"}
+METRIC_SINGULAR = {"S1": "first-order index", "ST": "total-order index", "delta": r"$\delta$",
+                   "ot": "optimal-transport index"}
+SEEDS = {name for name, kind, _ in ex.INPUTS if kind == "seed"}
+WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+         "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+# the outputs of the experiment as named in the text and in the table of uncertainty
+DESC = {"Y1": "Finland's rank", "Y2": "Finland ranks first", "Y3": r"Kendall's $\tau_b$ with the published ranking",
+        "Y4": "Countries entering or leaving the top ten", "Y6": "Share of GDP in the importance of the six factors",
+        "Y7": "Published top 20 whose largest contribution is GDP",
+        "Y8": "Kendall distance from the published order of importance",
+        "Y9": "GDP is the most important factor", "Y10": "Anchor's predicted score (Dystopia)"}
+OBJECT = {"Y1": "Finland's rank", "Y2": "Finland's first place", "Y3": "the agreement with the published ranking",
+          "Y4": "the changes in the top ten", "Y5": "the ranks of the published top ten",
+          "Y6": "the GDP share", "Y7": "the top-20 countries led by GDP", "Y8": "the order of importance",
+          "Y9": "GDP's first place", "Y10": "the anchor's score"}
+SHORT_INPUTS = ["X1 sampling", r"X2 calibration of $\tau$", r"X3 position of $\tau$", "X4 error structure",
+                "X5 error realisation", "X6 interview mode", "X7 question", "X8 pooling window",
+                "X9 anchor statistic", "X10 GDP data", "X11 coefficients", "X12 importance notion",
+                "X13 imputed values", "X14 dummy"]
+QUESTION = {"ladder": "ladder", "lifesat": "life satisfaction", "happy": "happiness"}
+# digits of the class-mean shifts of each output
+SHIFT_DIGITS = {"Y1": 2, "Y2": 3, "Y3": 3, "Y4": 2, "Y5": 2, "Y6": 3, "Y7": 2, "Y8": 2, "Y9": 3, "Y10": 2,
+                "YC1": 3, "YC3": 3, "YC4": 1}
+
+# figure style: the settings of the drafts of 15 December 2026
+W = 6.3                                    # text width of the document, inches (A4, 2.4 cm margins)
+STYLE = {"axes.labelsize": 9.0, "axes.linewidth": 0.6, "axes.spines.right": False, "axes.spines.top": False,
+         "axes.titlelocation": "left", "axes.titlesize": 9.0, "figure.dpi": 200.0, "font.size": 9.0,
+         "legend.fontsize": 8.0, "legend.frameon": False, "patch.linewidth": 0.6, "pdf.fonttype": 42,
+         "ps.fonttype": 42, "savefig.bbox": "tight", "savefig.dpi": 400.0, "xtick.labelsize": 7.0,
+         "xtick.major.size": 3.0, "xtick.major.width": 0.6, "ytick.labelsize": 7.0, "ytick.major.size": 3.0,
+         "ytick.major.width": 0.6}
+BAR, PUB, GREY = "#4C78A8", "#222222", "#6B6B6B"
+
+
+# ------------------------------------------------------------- formatting
+def f(x, d=2):
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return "--"
+    return f"{x:.{d}f}".replace("-", "$-$") if isinstance(x, (float, np.floating)) else str(x)
+
+
+def esc(s):
+    return str(s).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+
+
+def iv(lo, hi, d=2):
+    return f"{f(lo, d)}--{f(hi, d)}"
+
+
+def words(n):
+    return WORDS[n] if 0 <= n < len(WORDS) else f"{n:,}"
+
+
+def span(lo, hi):
+    """'two', 'two or three', 'two to seven'."""
+    if lo == hi:
+        return words(lo)
+    return f"{words(lo)} or {words(hi)}" if hi == lo + 1 else f"{words(lo)} to {words(hi)}"
+
+
+def and_list(items):
+    items = list(items)
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def join_groups(groups):
+    """Join phrases that may contain 'and' themselves."""
+    groups = list(groups)
+    if len(groups) <= 1:
+        return "".join(groups)
+    if any(" and " in g for g in groups):
+        return ", ".join(groups[:-1]) + ", and " + groups[-1]
+    return and_list(groups)
+
+
+def short(name):
+    return name.split()[0]
+
+
+def group(text, n):
+    return rf"\multicolumn{{{n}}}{{l}}{{{text}}} \\"
+
+
+def table(P, name, caption, label, header, rows, align, note=None, size=r"\small", head=None, colsep=None):
+    lines = [r"\begin{table}[htbp]", r"\centering", rf"\caption{{{caption}}}\label{{{label}}}", size]
+    if colsep:
+        lines.append(rf"\setlength{{\tabcolsep}}{{{colsep}}}")
+    lines += [rf"\begin{{tabular}}{{{align}}}", r"\toprule"] + (head if head else [" & ".join(header) + r" \\"])
+    lines += [r"\midrule"] + _rows(rows) + [r"\bottomrule", r"\end{tabular}"]
+    if note:
+        lines += [r"\par\smallskip", rf"\parbox{{\linewidth}}{{\footnotesize {note}}}"]
+    lines += [r"\end{table}"]
+    (P / "tables" / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
+def longtable(P, name, caption, label, header, rows, align, note=None, size=r"\footnotesize", colsep=None):
+    n = len(header)
+    lines = [r"\begingroup" + size] + ([rf"\setlength{{\tabcolsep}}{{{colsep}}}"] if colsep else [])
+    lines += [rf"\begin{{longtable}}{{{align}}}", rf"\caption{{{caption}}}\label{{{label}}}\\", r"\toprule",
+              " & ".join(header) + r" \\", r"\midrule", r"\endfirsthead",
+              rf"\multicolumn{{{n}}}{{l}}{{\footnotesize Table~\ref{{{label}}}, continued}}\\", r"\toprule",
+              " & ".join(header) + r" \\", r"\midrule", r"\endhead", r"\bottomrule"]
+    if note:
+        lines += [rf"\multicolumn{{{n}}}{{p{{0.95\linewidth}}}}{{\footnotesize {note}}}\\"]
+    lines += [r"\endlastfoot"] + _rows(rows) + [r"\end{longtable}", r"\endgroup"]
+    (P / "tables" / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
+def _rows(rows):
+    out = []
+    for r in rows:
+        if r == "MID":
+            out.append(r"\midrule")
+        elif isinstance(r, str):
+            out.append(r)
+        else:
+            out.append(" & ".join(r) + r" \\")
+    return out
+
+
+# ----------------------------------------------------------------- inputs
+class Outputs:
+    """The files of the output folder that the document reads."""
+
+    def __init__(self, out):
+        self.out = Path(out)
+        self.E = self.out / "experiment"
+        self.cal = json.loads((self.out / "calibration" / "calibration.json").read_text())
+        self.hyp = json.loads((self.out / "hypotheses.json").read_text())
+        cur = whr.current()
+        self.names = dict(zip(cur.iso3, cur.country))
+        self.N = int(json.loads((self.E / "run.json").read_text())["N"])
+        self.runs = [(lab, key, self.out / sub) for lab, key, sub in RUNS if (self.out / sub / "indices.csv").exists()]
+        self.companions = [r for r in self.runs if r[1] != "main"]
+
+    def inputs(self, key, d):
+        if key == "main":
+            return [tuple(x) for x in ex.INPUTS]
+        return [tuple(x) for x in json.loads((d / "setup.json").read_text())["inputs"]]
+
+    def dummy(self, key):
+        return "X14 dummy" if key == "main" else "C7 dummy"
+
+    def outputs(self, key):
+        return ex.OUTPUTS if key == "main" else cp.OUTPUTS
+
+    def convergence(self, d):
+        """Pairs not converged at the final N, with the input behind each criterion."""
+        t = pd.read_csv(d / "convergence_final.csv")
+        return t[~t.converged.astype(bool)]
+
+    def half(self, d):
+        p = d / "indices_half.csv"
+        return pd.read_csv(p) if p.exists() else None
+
+
+def degenerate(O):
+    """'the GFS wave 3, EVS/WVS and GFS waves 1--3 runs': the companion runs in
+    which YC3 is constant, so that it has no indices ('' if none)."""
+    ks = [key for lab, key, d in O.companions if "YC3" not in set(pd.read_csv(d / "indices.csv").output)]
+    if not ks:
+        return ""
+    return f"the {and_list(RUN_SHORT[k] for k in ks)} {'runs' if len(ks) > 1 else 'run'}"
+
+
+def fails(r):
+    return [c for c, v in CRITERIA.items() if (r[c] >= v if c == "ranking" else r[c] > v)]
+
+
+def largest_change(full, half, o, m):
+    """The input whose index moved most between N/2 and N."""
+    a = full[(full.output == o) & (full.metric == m)].set_index("input")["index"]
+    b = half[(half.output == o) & (half.metric == m)].set_index("input")["index"]
+    d = (a - b.reindex(a.index)).abs().dropna()
+    i = d.idxmax()
+    return i, b[i], a[i]
+
+
+# ----------------------------------------------------------------- tables
+def tables(O, P):
+    cal, E = O.cal, O.E
+    # calibration of tau
+    rows = [[esc(t["level_of_x2"]), str(t["k"]), f(t["Q"], 1), f(t["sigma2"], 3), f"{f(t['sigma2_lo'], 3)}--{f(t['sigma2_hi'], 3)}",
+             f(t["tau"], 2), f"{f(t['tau_lo'], 2)}--{f(t['tau_hi'], 2)}", f(t["mu"], 2)] for t in cal["tau"]]
+    table(P, "tab_tau", r"Calibration of the country-level design error (X2, X3): DerSimonian--Laird estimate of the between-country variance $\sigma^2$ of the survey-minus-WHR gaps, its 95\% Q-profile interval, and $\tau=\sigma/\sqrt{2}$ with the corresponding interval.",
+          "tab:tau", ["Level of X2", "Countries", "$Q$", r"$\sigma^2$", r"95\% interval", r"$\tau$", r"95\% interval", r"Mean gap"], rows, "lrrrrrrr", colsep="4pt",
+          note=r"Gaps are the survey mean minus the WHR 2026 mean of each country; their variance adds the survey's design-based variance (Rao--Wu bootstrap of PSUs within strata, 2,000 replicates) to the WHR's. The ESS level compares life satisfaction with the ladder, so it also holds the question effect.")
+    # mode effects
+    m = cal["mode"]
+    rows = [["Share of telephone interviews", f(m["beta_tel"], 3), f(m["se"][0], 3)], ["Share of web interviews", f(m["beta_web"], 3), f(m["se"][1], 3)]]
+    table(P, "tab_mode", r"Mode effects (X6): coefficients of the window shares of telephone and web interviews in the panel of three-year means of the WHR 2026 file, with country and region-by-edition effects.",
+          "tab:mode", ["Regressor", "Coefficient", "SE (clustered by country)"], rows, "lrr",
+          note=fr"{m['panel']['used']:,} country-editions of {m['countries']} countries ({m['panel']['no region']} rows without a WHR region and {m['panel']['no mode shares']} without known mode shares left out). Face-to-face interviews are the reference.")
+    # question offsets
+    off = pd.read_csv(O.out / "calibration" / "offsets.csv")
+    g = off.dropna(subset=["offset"]).copy()
+    g["name"] = g.iso3.map(O.names)
+    g = g.sort_values("offset", ascending=False)
+    rows = [[esc(r.name), esc(r.region), f(r.offset, 2)] for r in g.itertuples()]
+    draw = off.groupby("region")[["draw_mean", "draw_sd"]].first()
+    table(P, "tab_offsets", r"Question offsets (X7): mean over GFS waves 1--3 of the difference between the weighted life-satisfaction and ladder means of each GFS country.",
+          "tab:offsets", ["Country", "WHR region", "Offset"], rows, "llr",
+          note=f"Countries outside the GFS draw their offset from a normal distribution with the mean and standard deviation of the offsets of their region's GFS countries, or of all {len(g)} where a region has fewer than three: " +
+          "; ".join(f"{esc(r)} {f(v.draw_mean, 2)} ({f(v.draw_sd, 2)})" for r, v in draw.iterrows()) + ".")
+    # uncertainty analysis of the experiment
+    ua = pd.read_csv(E / "uncertainty.csv").set_index("output")
+    dig = {"Y1": 0, "Y4": 0, "Y7": 0, "Y8": 0, "Y3": 2, "Y6": 3, "Y10": 2}
+    rows = []
+    for o, lab in DESC.items():
+        r0 = ua.loc[o]
+        if o in ("Y2", "Y9"):
+            rows.append([o, lab, f(r0.published, 0), f(r0.probability, 3), "--", iv(r0.p_lo, r0.p_hi, 3)])
+        else:
+            d0 = dig[o]
+            pubv = f(r0.published, 3 if o in ("Y10", "Y6") else (2 if d0 else 0))
+            rows.append([o, lab, pubv, f(r0["mean"], 2 if d0 < 3 else 3), f(r0.q50, d0), iv(r0["q2.5"], r0["q97.5"], d0)])
+    table(P, "tab_ua", r"Uncertainty analysis of the outputs of the experiment: value in the published configuration, mean, median and 95\% interval (2.5th and 97.5th percentiles) over the runs. For the indicators Y2 and Y9 the mean is a probability and the interval its 95\% bootstrap interval over the base rows.",
+          "tab:ua", ["", "Output", "Published", "Mean", "Median", r"95\% interval"], rows, r"l>{\raggedright\arraybackslash}p{6.2cm}rrrr",
+          note=rf"{2 * O.N:,} runs (matrices A and B of the final sample, $N=2^{{{int(np.log2(O.N))}}}$). Y5, the ranks of the published top ten, is in Table~\ref{{tab:ranks_top}}. Y10 is {f(ua.loc['Y10'].published, 3)} in the published configuration, printed as {f(ua.loc['Y10'].published, 2)} by the WHR.")
+    # ranks
+    rk = pd.read_csv(E / "ranks.csv")
+
+    def rank_rows(t):
+        return [[esc(r.country), str(int(r.published)), f(r.rank_median, 0), f"{int(r.rank_lo)}--{int(r.rank_hi)}",
+                 f(r.p_first, 3), f(r.p_top10, 2)] for r in t.itertuples()]
+    hdr = ["Country", "Published rank", "Median", r"95\% interval", "P(first)", "P(top ten)"]
+    table(P, "tab_ranks_top", r"Ranks of the published top 20 over the runs of the experiment: median, 95\% interval, probability of ranking first and of ranking in the top ten. The first ten rows are output Y5.",
+          "tab:ranks_top", hdr, rank_rows(rk.sort_values("published").head(20)), "lrrrrr")
+    longtable(P, "tab_ranks_all", rf"Ranks of all {len(rk)} countries over the runs of the experiment, in published order.", "tab:ranks_all", hdr,
+              rank_rows(rk.sort_values("published")), "lrrrrr")
+    tab_anchors(O, P)
+    tab_hypotheses(O, P)
+    tab_convergence(O, P)
+    tab_dummy(O, P)
+    tab_agreement(O, P)
+    tab_companion(O, P)
+    tab_indices(O, P)
+    tab_shifts(O, P)
+
+
+def tab_anchors(O, P):
+    p = O.out / "anchors.csv"
+    if not p.exists():
+        return
+    an = pd.read_csv(p)
+    fac = {"gdp": ("Log GDP per head", "log points"), "ss": ("Social support", "share"), "hle": ("Healthy life expectancy", "years"),
+           "free": ("Freedom to make life choices", "share"), "gen": ("Generosity", "residual units"), "corr": ("Perceptions of corruption", "share")}
+    rows = []
+    for k_, (lab, unit) in fac.items():
+        if rows:
+            rows.append("MID")
+        rows.append(group(f"{lab} ({unit})", 6))
+        for r in an[an.factor == k_].itertuples():
+            rows.append([str(r.edition), esc(r.anchor), esc(r.next), f(r.beta, 3), f(r.gap_ladder, 3), f(r.gap_factor_units, 3)])
+    table(P, "tab_anchors", r"Countries that set the anchor of each factor (Dystopia) in the WHR editions 2020--2026, the next country, and the distance between them in ladder points (using the coefficient of each edition's Table 2.1, column 1) and in the factor's own units.",
+          "tab:anchors", ["Edition", "Anchor", "Next country", "Coefficient", "Gap (ladder)", "Gap (factor)"], rows, "lllrrr",
+          note=r"Gap in ladder points: the next country's published contribution, since the anchor's is zero; gap in factor units: that contribution divided by the coefficient. For perceptions of corruption the anchor is the highest value and the coefficient negative. Countries: the decomposed countries of each edition.", size=r"\scriptsize")
+
+
+def _holds(v):
+    return ", ".join(f"{float(t):.2f}" for t in v["holds_at"]) if v["holds_at"] and v["holds_at"][0] is not None else "--"
+
+
+def tab_hypotheses(O, P):
+    HY = O.hyp
+    grid = {h: ", ".join(f"{g:.2f}" for g in hypotheses.GRIDS[h]) for h in ["H1", "H2", "H3", "H4"]}
+    rows = []
+    for i, s in enumerate(HY["H1"]["statistics"]):
+        lab = {"Spearman": r"Spearman's $\rho$", "Kendall tau-b": r"Kendall's $\tau_b$", "top-down": "Top-down correlation"}[s]
+        rows.append(["H1" if i == 0 else "", lab, f(HY["H1"]["point"][i]), iv(HY["H1"]["lo"][i], HY["H1"]["hi"][i]),
+                     grid["H1"] if i == 0 else "", ("all" if HY["H1"]["share"] == 1 else _holds(HY["H1"])) if i == 0 else "",
+                     f(HY["H1"]["share"]) if i == 0 else ""])
+    h2, h3, h4, h5 = HY["H2"], HY["H3"], HY["H4"], HY["H5"]
+    ncross, npairs = sum(p["crossing"] for p in h2["pairs"]), len(h2["pairs"])
+    rows.append(["H2", "Share of adjacent pairs that cross", f"{ncross}/{npairs} = {ncross / npairs:.2f}", "--", grid["H2"], _holds(h2), f(h2["share"])])
+    rows.append(["H3", r"$\tau$ (ladder points)", f(h3["tau"]), iv(h3["tau_lo"], h3["tau_hi"]), grid["H3"], "all" if h3["share"] == 1 else _holds(h3), f(h3["share"])])
+    rows.append(["H4", "P(Finland first)", f(h4["point"], 3), iv(h4["lo"], h4["hi"], 3), grid["H4"], "all" if h4["share"] == 1 else _holds(h4), f(h4["share"])])
+    big = short(ex.INPUTS[h5["largest_input"]][0])
+    rows.append(["H5", rf"$S_T$ of {big} minus $S_T$ of X1, Finland's rank", f(h5["point"]), iv(h5["lo"], h5["hi"]), "none",
+                 "holds" if h5["share"] == 1 else "does not hold", "--"])
+    table(P, "tab_hypotheses", r"Confirmatory hypotheses: estimates, 99\% intervals (Bonferroni over the five hypotheses), and the values of each threshold grid at which the hypothesis holds.",
+          "tab:hypotheses", ["", "Statistic", "Estimate", r"99\% interval", "Grid of thresholds", "Holds at", "Share"], rows,
+          r"l>{\raggedright\arraybackslash}p{3.5cm}rr>{\raggedright\arraybackslash}p{2.3cm}lr", size=r"\footnotesize",
+          note=r"H1 holds at a threshold when the upper bounds of all three correlations lie below it, H2 when the share of crossing pairs exceeds it, H3 when the lower bound of the Q-profile interval of $\sigma^2$ exceeds twice its square, H4 when the upper bound lies below it, and H5 when the interval lies above zero. A pair crosses when the lower bounds of both one-sided maxima of the difference of the weighted distribution functions are positive. The intervals of H1 and H2 bootstrap PSUs within strata (2,000 replicates), that of H3 is the Q-profile interval of $\sigma^2$ expressed as $\tau=\sigma/\sqrt2$, that of H4 bootstraps the base rows of the experiment (2,000 replicates), and that of H5 uses the bootstrap replicates of the total-order indices of Finland's rank (1,000). " + rf"The largest total-order index among X2--X8 is that of {big}.")
+
+
+def tab_convergence(O, P):
+    rows = []
+    for lab, key, d in O.runs:
+        nc = O.convergence(d)
+        if nc.empty:
+            continue
+        ind_, half = pd.read_csv(d / "indices.csv"), O.half(d)
+        if rows:
+            rows.append("MID")
+        first = True
+        for r in nc.to_dict("records"):
+            s = ind_[(ind_.output == r["output"]) & (ind_.metric == r["metric"])].copy()
+            s["w"] = s.hi - s.lo
+            notes = []
+            for c in fails(r):
+                if c == "widest":
+                    w = s.sort_values("w").iloc[-1]
+                    notes.append(f"widest: {short(w.input)} {f(w['index'])} ({iv(w.lo, w.hi)})")
+                elif c == "screening":
+                    w = s[s["index"] < 0.05].sort_values("w").iloc[-1]
+                    notes.append(f"screening: {short(w.input)} {f(w['index'])} ({iv(w.lo, w.hi)})")
+                elif c == "change" and half is not None:
+                    i, b, a = largest_change(ind_, half, r["output"], r["metric"])
+                    notes.append(f"change: {short(i)} {f(b, 3)} to {f(a, 3)}")
+            fl = fails(r)
+            cellf = lambda c, v, dd=3: (r"\textbf{" + f(v, dd) + "}") if c in fl else f(v, dd)  # noqa: E731
+            rows.append([lab if first else "", r["output"], METRIC[r["metric"]], cellf("widest", r["widest"]),
+                         cellf("screening", r["screening"]), cellf("ranking", r["ranking"]), cellf("change", r["change"]), "; ".join(notes)])
+            first = False
+    note = (r"Criteria: widest interval among the inputs at most 0.05, screening (widest interval among the inputs with index below 0.05) at most 0.05, ranking statistic below 1, largest change of an index between $N/2$ and $N$ at most 0.02. Every other output and metric of each run met all four. ")
+    if degenerate(O):
+        note += f"YC3 is constant in {degenerate(O)}, so it has no indices and is left out of their stopping rule. "
+    note += r"The point estimates at $N/2$ were recomputed on the same Sobol' points (scripts 21 and 31). The GFS waves 1--3 run is exploratory."
+    table(P, "tab_convergence", r"Outputs and metrics that had not met the convergence criteria when the sample reached $N=2^{" + str(int(np.log2(O.N))) + r"}$: the four statistics of \citet{sarrazin2016} at the final $N$, with the criteria not met in bold, and the input behind each.",
+          "tab:convergence", ["Run", "Output", "Metric", "Widest", "Screening", "Ranking", "Change", r"Input concerned: index (95\% interval), or change from $N/2$ to $N$"], rows,
+          r"lllrrrr>{\raggedright\arraybackslash}p{4.4cm}", note=note, size=r"\scriptsize", colsep="4pt")
+
+
+def tab_dummy(O, P):
+    rows = []
+    for lab, key, d in O.runs:
+        ind_ = pd.read_csv(d / "indices.csv")
+        ck = pd.read_csv(d / "indices_M_checks.csv")
+        dum = O.dummy(key)
+        if rows:
+            rows.append("MID")
+        first = True
+        for o in ind_.output.unique():
+            s = ind_[ind_.output == o]
+            dd = s[(s.metric == "delta") & (s.input == dum)]
+            if dd.empty:
+                continue
+            dd = dd.iloc[0]
+            cm = ck[(ck.output == o) & (ck.metric == "delta") & (ck.input == dum)].set_index("M")["index"]
+            ot = s[(s.metric == "ot") & (s.input == dum)].iloc[0]
+            nd = int((s[(s.metric == "delta")].influential == True).sum())  # noqa: E712
+            nst = int(((s.metric == "ST") & (s.influential == True) & ~s.input.isin(SEEDS)).sum())  # noqa: E712
+            Ms = sorted(cm.index)
+            rows.append([lab if first else "", o, f(cm[Ms[0]], 3), f(dd["index"], 3), f(cm[Ms[2]], 3), iv(dd.lo, dd.hi, 3),
+                         f(ot["index"], 3), str(nd), str(nst)])
+            first = False
+    table(P, "tab_dummy", r"The dummy input and the screening of the moment-independent index $\delta$: the dummy's $\delta$ with $M/2$, $M$ and $2M$ classes ($M=" + str(_M(O.N)) + r"$ at the final $N$), its 95\% bootstrap interval with $M$ classes, its optimal-transport index, and the number of inputs other than the seeds found influential under $\delta$ and under $S_T$.",
+          "tab:dummy", ["Run", "Output", r"$\delta$, $M/2$", r"$\delta$, $M$", r"$\delta$, $2M$", r"95\% interval, $M$", "OT", r"Influential, $\delta$", r"Influential, $S_T$"], rows, "llrrrrrrr",
+          note=r"An input is influential when the lower bound of its interval exceeds the upper bound of the dummy's. The dummy does not enter the model, so its variance-based indices are exactly zero with intervals of zero width, and under $S_1$ and $S_T$ an input is influential when the lower bound of its interval is positive. Under $\delta$ the dummy measures the estimator's positive bias with $M$ classes. Y2, Y9 and YC3 are indicators.", size=r"\scriptsize")
+
+
+def tab_agreement(O, P):
+    pairs = [("S1", "ST"), ("S1", "delta"), ("S1", "ot"), ("ST", "delta"), ("ST", "ot"), ("delta", "ot")]
+    rows = []
+    for lab, key, d in O.runs:
+        ag = pd.read_csv(d / "agreement_by_output.csv")
+        if rows:
+            rows.append("MID")
+        first = True
+        for o in ag.output.unique():
+            m = ag[ag.output == o].set_index("metric")
+            vals = [m.loc[a, b] for a, b in pairs]
+            if all(pd.isna(vals)):
+                continue
+            rows.append([lab if first else "", o] + [f(v) for v in vals])
+            first = False
+    table(P, "tab_agreement", r"Agreement of the orders of importance of the inputs across metrics: top-down correlation of \citet{imanconover1987} between the indices of each pair of metrics, for each output, over the inputs other than the seeds.",
+          "tab:agreement", ["Run", "Output"] + [f"{METRIC[a]}, {METRIC[b]}" for a, b in pairs], rows, "llrrrrrr",
+          note=r"The correlation weights agreement on the most important inputs. Inputs with equal indices share their Savage scores, so a metric with ties agrees with itself at less than one: under $S_1$ and $S_T$ the decomposition inputs X9--X13 have indices of exactly zero for the ranking outputs Y1--Y5, and the self-agreement of $S_1$ for Y1 is " + f(_self_agreement(O), 2) + r". Agreement across outputs for each metric is in Table~\ref{tab:agreement_outputs}.", size=r"\scriptsize")
+    agm = pd.read_csv(O.E / "agreement_by_metric.csv")
+    rows = []
+    for mtr in METRICS:
+        if rows:
+            rows.append("MID")
+        m = agm[agm.metric == mtr].set_index("output")
+        outs_ = list(m.index)
+        for i, o in enumerate(outs_):
+            rows.append([METRIC[mtr] if i == 0 else "", o] + [(f(m.loc[o, c]) if j < i else "") for j, c in enumerate(outs_)])
+    table(P, "tab_agreement_outputs", r"Agreement of the orders of importance of the inputs across the outputs of the experiment: top-down correlation for each pair of outputs, for each metric, over the inputs other than the seeds.",
+          "tab:agreement_outputs", ["Metric", "Output"] + outs_, rows, "ll" + "r" * len(outs_), size=r"\scriptsize")
+
+
+def _self_agreement(O):
+    ag = pd.read_csv(O.E / "agreement_by_output.csv")
+    return float(ag[(ag.output == "Y1") & (ag.metric == "S1")]["S1"].iloc[0])
+
+
+def _M(N):
+    return int(np.floor((2 * N) ** (1 / 3)))
+
+
+def _levels(key, name, n):
+    spec = pipeline.COMPANION[key]
+    if name == "C1 question":
+        return [QUESTION.get(q, q) for q in spec["questions"]]
+    if name == "C2 statistic":
+        return list(cp.STATISTICS)
+    if name == "C4 weights":
+        return list(cp.WEIGHTS)
+    if name == "C5 mode":
+        return list(cp.MODES)[:n]
+    if name == "C6 round":
+        return [(f"round {r}" if key == "ESS" else f"wave {r}") for r in spec["rounds"]]
+    return [str(i + 1) for i in range(n)]
+
+
+def tab_companion(O, P):
+    crow = []
+    for lab, key, d in O.companions:
+        u = pd.read_csv(d / "uncertainty.csv").set_index("output")
+        r_ = pd.read_csv(d / "ranks.csv")
+        n_ = len(r_)
+        top = r_.sort_values("published").iloc[0]
+        fq = r_.sort_values("p_first", ascending=False).iloc[0]
+        y1, y3, y4 = u.loc["YC1"], u.loc["YC3"], u.loc["YC4"]
+        crow.append([lab, str(n_), f"{f(y1.q50)} ({iv(y1['q2.5'], y1['q97.5'])})", esc(O.names[top.iso3]),
+                     f"{int(top.rank_median)} ({int(top.rank_lo)}--{int(top.rank_hi)})", f(y3.probability, 3),
+                     f"{esc(O.names[fq.iso3])} ({f(fq.p_first)})", f"{int(y4.q50)} ({int(y4['q2.5'])}--{int(y4['q97.5'])}) of {comb(n_, 2):,}"])
+    k = len(O.inputs("GFS", O.companions[0][2])) if O.companions else 7
+    Nc = int(json.loads((O.companions[0][2] / "run.json").read_text())["N"]) if O.companions else O.N
+    table(P, "tab_companion_ua", r"Uncertainty analysis of the companion experiment: Kendall's $\tau_b$ with the WHR 2026 ranking of the same countries (YC1), rank of the country that the WHR ranks first within the set, probability that it ranks first (YC3), the country most often ranked first, and pairwise reversals relative to the dataset's reference ranking (YC4). Medians with 95\% intervals over the runs.",
+          "tab:companion_ua", ["Dataset", "Countries", r"YC1, $\tau_b$", "WHR top", "Its rank", "YC3", "Most often first", "YC4, reversals"], crow, "lrllrrll", colsep="3pt",
+          note=r"Reference rankings for YC4: the ladder mean of wave 3 for the GFS, the life-satisfaction mean of round 11 for the ESS and of the joint file for EVS/WVS. The run on GFS waves 1--3 is exploratory, since waves 1 and 2 were seen before registration. "
+          + rf"Every run has {(k + 2) * Nc:,} model evaluations ($N=2^{{{int(np.log2(Nc))}}}$, {words(k + 2)} blocks), and the medians and intervals use the {2 * Nc:,} runs of A and B.", size=r"\scriptsize")
+    srows = []
+    names = [x[0] for x in O.inputs("GFS", O.companions[0][2])] if O.companions else []
+    for o in ["YC1", "YC4"]:
+        if srows:
+            srows.append("MID")
+        for i, nmx in enumerate(names):
+            row = [o if i == 0 else "", nmx]
+            for lab, key, d in O.companions:
+                lev = {x[0]: x[2] for x in O.inputs(key, d)}
+                ind_ = pd.read_csv(d / "indices.csv")
+                for mtr in ["ST", "delta"]:
+                    s = ind_[(ind_.output == o) & (ind_.metric == mtr) & (ind_.input == nmx)]
+                    if lev[nmx] == 1 or s.empty:
+                        row.append("--")
+                        continue
+                    s = s.iloc[0]
+                    row.append(f(s["index"]) + ("$^{*}$" if s.influential == True else ""))  # noqa: E712
+            srows.append(row)
+    head = [" & & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{lab}}}" for lab, key, d in O.companions) + r" \\",
+            "".join(rf"\cmidrule(lr){{{3 + 2 * i}-{4 + 2 * i}}}" for i in range(len(O.companions))),
+            "Output & Input & " + " & ".join(r"$S_T$ & $\delta$" for _ in O.companions) + r" \\"]
+    table(P, "tab_companion_sa", r"Sensitivity analysis of the companion experiment: total-order and moment-independent indices of the inputs C1--C7 for Kendall's $\tau_b$ with the WHR ranking (YC1) and for the pairwise reversals (YC4), by dataset. An asterisk marks an influential input.",
+          "tab:companion_sa", None, srows, "ll" + "r" * (2 * len(O.companions)), head=head, colsep="4pt",
+          note=r"A dash marks an input with a single level in the dataset (EVS/WVS: life satisfaction only, one round and no mode recorded; GFS wave 3: one wave). All indices with their 95\% intervals are in Table~\ref{tab:indices_companion}.", size=r"\scriptsize")
+
+
+def _cell(s):
+    if s is None:
+        return "--"
+    return f"{f(s['index'], 3)} [{f(s.lo, 3)}, {f(s.hi, 3)}]" + ("$^{*}$" if s.influential == True else "")  # noqa: E712
+
+
+def _index_rows(ind_, outputs, inputs_):
+    rows = []
+    for o in outputs:
+        if rows:
+            rows.append("MID")
+        for i, nmx in enumerate(inputs_):
+            row = [o if i == 0 else "", esc(nmx)]
+            for mtr in METRICS:
+                s = ind_[(ind_.output == o) & (ind_.metric == mtr) & (ind_.input == nmx)]
+                row.append(_cell(None if s.empty else s.iloc[0]))
+            rows.append(row)
+    return rows
+
+
+def tab_indices(O, P):
+    ind_main = pd.read_csv(O.E / "indices.csv")
+    hdr = ["Output", "Input", "$S_1$", "$S_T$", r"$\delta$", "OT"]
+    longtable(P, "tab_indices_main", r"Sensitivity indices of every output of the experiment with their 95\% bootstrap intervals (1,000 replicates over the base rows). An asterisk marks an influential input.",
+              "tab:indices_main", hdr, _index_rows(ind_main, ex.OUTPUTS, [x[0] for x in ex.INPUTS]), r"@{}ll@{\hspace{4pt}}llll@{}",
+              note=r"$S_1$: first-order index, estimator of \citet{saltelli2010}; $S_T$: total-order index, estimator of \citet{jansen1999}; $\delta$: moment-independent index \citep{borgonovo2007}; OT: optimal-transport index with the Wasserstein-2 distance \citep{borgonovo2025ot}. A dash: not computed (the given-data indices of the seeds X1 and X5). For Y5 the variance-based indices are those of \citet{gamboa2014} and the others average the components' indices with weights proportional to their variances.", size=r"\tiny")
+    rows = []
+    for lab, key, d in O.companions:
+        ind_ = pd.read_csv(d / "indices.csv")
+        if rows:
+            rows.append("MID")
+        rows.append(group(lab, 6))
+        rows += _index_rows(ind_, [o for o in cp.OUTPUTS if o in set(ind_.output)], [x[0] for x in O.inputs(key, d)])
+    longtable(P, "tab_indices_companion", r"Sensitivity indices of the companion experiment by dataset, with their 95\% bootstrap intervals (1,000 replicates). An asterisk marks an influential input.",
+              "tab:indices_companion", hdr, rows, r"@{}ll@{\hspace{4pt}}llll@{}",
+              note=(f"YC3 is constant in {degenerate(O)} and has no indices there. " if degenerate(O) else "")
+              + r"For YC2, the vector of ranks, the variance-based indices are those of \citet{gamboa2014}. Inputs with a single level in a dataset have indices of zero.", size=r"\tiny")
+    rows = []
+    for o in ["Y1", "Y3", "Y4", "Y6", "Y7", "Y8", "Y10"]:
+        if rows:
+            rows.append("MID")
+        piv = ind_main[ind_main.output == o].pivot(index="input", columns="metric", values="index")
+        for i, nmx in enumerate([x[0] for x in ex.INPUTS if x[1] != "seed" and x[0] != "X14 dummy"] + ["X14 dummy"]):
+            rows.append([o if i == 0 else "", esc(nmx)] + [f(piv.loc[nmx, m], 3) for m in ["ot", "loc", "scale", "shape"]])
+    longtable(P, "tab_ot_parts", r"Optimal-transport indices of the scalar outputs of the experiment split into location (shift of the mean), scale and shape parts (point estimates).",
+              "tab:ot_parts", ["Output", "Input", "OT", "Location", "Scale", "Shape"], rows, "llrrrr", size=r"\scriptsize")
+
+
+def tab_shifts(O, P):
+    sh = pd.read_csv(O.E / "shifts.csv")
+    rows = []
+    for name, kind, n in ex.INPUTS:
+        if kind != "categorical":
+            continue
+        rows.append(group(esc(name), 1 + len(ex.OUTPUTS)))
+        for lev in ex.LEVEL_LABELS[name]:
+            s = sh[(sh.input == name) & (sh["class"].astype(str) == lev)].set_index("output")["shift"]
+            rows.append([r"\quad " + esc(lev)] + [f(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in ex.OUTPUTS])
+    table(P, "tab_shifts_main", r"Direction of the effects of the categorical inputs of the experiment: mean of each output over the runs at each level of the input minus its overall mean (protocol, Section 6).",
+          "tab:shifts_main", ["Input and level"] + list(ex.OUTPUTS), rows, "l" + "r" * len(ex.OUTPUTS),
+          note=rf"Over the {2 * O.N:,} runs of matrices A and B. Units: ranks (Y1, and for Y5 the mean rank of the published top ten), probability (Y2, Y9), Kendall's $\tau_b$ (Y3), countries (Y4, Y7), share of importance (Y6), Kendall distance (Y8) and ladder points (Y10). The inputs X9--X13 act on the decomposition only, so their shifts for Y1--Y5 are sampling noise.",
+          size=r"\scriptsize", colsep="3pt")
+    rows = []
+    cols = ["YC1", "YC3", "YC4"]
+    for lab, key, d in O.companions:
+        s_ = pd.read_csv(d / "shifts.csv")
+        rows.append(group(lab, 4))
+        for name, kind, n in O.inputs(key, d):
+            if kind != "categorical" or n == 1:
+                continue
+            rows.append(group(r"\quad " + name, 4))
+            for c, lev in enumerate(_levels(key, name, n)):
+                s = s_[(s_.input == name) & (s_["class"].astype(str) == str(c + 1))].set_index("output")["shift"]
+                rows.append([r"\qquad " + esc(lev)] + [f(s.get(o, np.nan), SHIFT_DIGITS[o]) for o in cols])
+    longtable(P, "tab_shifts_companion", r"Direction of the effects of the categorical inputs of the companion experiment: mean of each output over the runs at each level of the input minus its overall mean, by dataset.",
+              "tab:shifts_companion", ["Input and level"] + cols, rows, "lrrr",
+              note=r"Units: Kendall's $\tau_b$ (YC1), probability (YC3) and pairs of countries (YC4). A dash: YC3 is constant in the run. Inputs with a single level in a dataset are left out.",
+              size=r"\scriptsize")
+
+
+# ---------------------------------------------------------------- figures
+def _style():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcdefaults()
+    plt.rcParams.update(STYLE)
+    return plt
+
+
+def panel_letter(ax, letter, dx=-0.18, dy=1.02):
+    ax.text(dx, dy, letter, transform=ax.transAxes, ha="left", va="bottom", fontsize=STYLE["font.size"] + 1,
+            fontweight="bold", color="black")
+
+
+def _save(fig, P, name, plt):
+    fig.savefig(P / "figures" / name, metadata={"CreationDate": None})
+    plt.close(fig)
+
+
+def fig_distributions(O, P):
+    plt = _style()
+    AB = np.load(O.E / "outputs_AB.npz")
+    pub = pd.read_csv(O.E / "uncertainty.csv").set_index("output")["published"]
+    v = {o: AB[o].reshape(-1) for o in ["Y3", "Y4", "Y6", "Y10"]}
+
+    def mark(ax, x, ha="right", dx=0):
+        ax.axvline(x, color=PUB, ls="--", lw=1)
+        ax.annotate("published", xy=(x, 1), xycoords=("data", "axes fraction"), xytext=(-3 + dx if ha == "right" else 3 + dx, -2),
+                    textcoords="offset points", ha=ha, va="top", fontsize=8, color=PUB)
+
+    def hist(ax, x, bins, hi=None):
+        ax.hist(x, bins=bins, range=(x.min(), hi if hi is not None else x.max()), weights=np.full(x.size, 1 / x.size),
+                color=BAR, edgecolor="white", linewidth=0.3)
+
+    def side(x, p, what):
+        below, above = (x < p).mean(), (x > p).mean()
+        return f"{what} below published: {below:.0%} of runs" if below >= above else f"{what} above published: {above:.0%} of runs"
+    fig, axs = plt.subplots(2, 2, figsize=(W, 4.6))
+    ax = axs[0, 0]
+    hist(ax, v["Y3"], 60, hi=1.0)
+    mark(ax, 1.0)
+    ax.set_xlabel(r"Kendall's $\tau_b$ with the published ranking")
+    ax.set_ylabel("Share of runs")
+    ax.set_title(rf"Median $\tau_b$ with published order: {np.median(v['Y3']):.2f}")
+    ax = axs[0, 1]
+    pm = pd.Series(v["Y4"]).value_counts(normalize=True).sort_index()
+    ax.bar(pm.index, pm.values, width=0.8, color=BAR)
+    mark(ax, 0, ha="left", dx=4)
+    ax.set_xlabel("Countries entering or leaving the top ten")
+    ax.set_ylabel("Share of runs")
+    ax.set_xticks(range(0, 11))
+    ax.set_title(f"Median {np.median(v['Y4']):.0f} enter or leave the top ten")
+    ax = axs[1, 0]
+    hist(ax, v["Y6"], 60)
+    mark(ax, pub["Y6"])
+    ax.set_xlabel("Share of GDP in the importance of the factors")
+    ax.set_ylabel("Share of runs")
+    ax.set_title(side(v["Y6"], pub["Y6"], "GDP share"))
+    ax = axs[1, 1]
+    hist(ax, v["Y10"], 60)
+    mark(ax, pub["Y10"], ha="left")
+    ax.set_xlabel("Anchor's predicted score (ladder points)")
+    ax.set_ylabel("Share of runs")
+    ax.set_title(side(v["Y10"], pub["Y10"], "Dystopia"))
+    for a, l in zip(axs.flat, "abcd"):
+        panel_letter(a, l)
+        a.margins(x=0.04)
+    fig.tight_layout(h_pad=1.4, w_pad=2.2)
+    _save(fig, P, "fig_distributions.pdf", plt)
+
+
+def rank_roles(rk):
+    """The countries named in the figure of ranks: the one published first,
+    the largest rise and fall of the median rank and the widest interval.
+    Ties go to the country with the larger published rank; the others are
+    listed."""
+    r = rk.assign(diff=rk.rank_median - rk.published, width=rk.rank_hi - rk.rank_lo)
+
+    def pick(col, fn):
+        best = fn(r[col])
+        tied = r[r[col] == best].sort_values("published")
+        return tied.iloc[-1].country, list(tied.iloc[:-1].country)
+    return {"first": (r.sort_values("published").iloc[0].country, []), "rise": pick("diff", np.min),
+            "fall": pick("diff", np.max), "widest": pick("width", np.max)}
+
+
+def fig_ranks(O, P):
+    plt = _style()
+    rk = pd.read_csv(O.E / "ranks.csv")
+    r = rk.sort_values("published")
+    roles = rank_roles(rk)
+    named = [c for c, _ in roles.values()]
+    fig, ax = plt.subplots(figsize=(W, 3.9))
+    n = len(r)
+    ax.plot([1, n], [1, n], color="#9A9A9A", lw=0.8, zorder=1)
+    o_, n_ = r[~r.country.isin(named)], r[r.country.isin(named)]
+    ax.vlines(o_.published, o_.rank_lo, o_.rank_hi, color="#B7C7DD", lw=0.9, zorder=2)
+    ax.scatter(o_.published, o_.rank_median, s=7, color="#7F9CC2", zorder=3, linewidths=0)
+    ax.vlines(n_.published, n_.rank_lo, n_.rank_hi, color="#1F3B63", lw=1.5, zorder=4)
+    ax.scatter(n_.published, n_.rank_median, s=14, color="#1F3B63", zorder=5, linewidths=0)
+    pos = {"first": (14, 132), "fall": (40, 142), "widest": (82, 156), "rise": (128, 15)}     # places with room
+    for role, (c, _) in roles.items():
+        q = r[r.country == c].iloc[0]
+        ax.annotate(c, xy=(q.published, q.rank_median), xytext=pos[role], fontsize=8, ha="center", va="center", zorder=6,
+                    bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none"),
+                    arrowprops=dict(arrowstyle="-", color="#333333", lw=0.6, shrinkA=0, shrinkB=2))
+    ax.set_xlabel("Published rank (WHR 2026)")
+    ax.set_ylabel("Rank over the runs (median, 95% interval)")
+    ax.set_title(f"Median width of the 95% rank intervals: {np.median(r.rank_hi - r.rank_lo):.0f} ranks")
+    ax.set_xlim(-2, n + 3)
+    ax.set_ylim(-2, n + 16)
+    fig.tight_layout()
+    _save(fig, P, "fig_ranks.pdf", plt)
+
+
+def fig_indices(O, P):
+    plt = _style()
+    from matplotlib.colors import Normalize
+    ind_ = pd.read_csv(O.E / "indices.csv")
+    inputs_full = [x[0] for x in ex.INPUTS]
+    outs = list(ex.OUTPUTS)
+    titles = {"S1": r"First-order index $S_1$", "ST": r"Total-order index $S_T$", "delta": r"Moment-independent index $\delta$",
+              "ot": "Optimal-transport index"}
+    cmap = plt.get_cmap("Blues")
+    fig, axs = plt.subplots(2, 2, figsize=(W, 6.2), sharex=True, sharey=True)
+    for ax, mtr, l in zip(axs.flat, METRICS, "abcd"):
+        s = ind_[ind_.metric == mtr]
+        V = s.pivot(index="input", columns="output", values="index").reindex(index=inputs_full, columns=outs)
+        F = s.pivot(index="input", columns="output", values="influential").reindex(index=inputs_full, columns=outs)
+        im_ = ax.imshow(100 * np.clip(V.fillna(0).to_numpy(float), 0, 1), cmap=cmap, norm=Normalize(0, 100), aspect="auto")
+        for i in range(len(inputs_full)):
+            for j in range(len(outs)):
+                v = V.iat[i, j]
+                if pd.isna(v):
+                    ax.text(j, i, "–", ha="center", va="center", fontsize=7, color=GREY)
+                    continue
+                infl = F.iat[i, j] == True  # noqa: E712
+                ax.text(j, i, f"{100 * max(v, 0):.0f}", ha="center", va="center", fontsize=7, fontweight="bold" if infl else "normal",
+                        color=("white" if v > 0.55 else "black") if infl else GREY)
+        ax.axhline(7.5, color="#333333", lw=0.6)
+        ax.axhline(12.5, color="#333333", lw=0.6)
+        ax.axvline(4.5, color="#333333", lw=0.6)
+        ax.set_xticks(range(len(outs)))
+        ax.set_xticklabels(outs)
+        ax.set_yticks(range(len(inputs_full)))
+        ax.set_yticklabels(SHORT_INPUTS)
+        ax.tick_params(length=0)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.set_title(titles[mtr])
+        panel_letter(ax, l, dx=-0.08 if l in "bd" else -0.62)
+    fig.tight_layout(h_pad=1.0, w_pad=0.6, rect=(0, 0, 0.92, 1))
+    cax = fig.add_axes([0.935, 0.25, 0.015, 0.5])
+    cb = fig.colorbar(im_, cax=cax)
+    cb.set_label("Index × 100")
+    cb.set_ticks([0, 25, 50, 75, 100])
+    cb.outline.set_visible(False)
+    _save(fig, P, "fig_indices.pdf", plt)
+
+
+def _shift_curve(sh, o, name):
+    s = sh[(sh.output == o) & (sh.input == name)].copy()
+    s["c"] = s["class"].astype(int)
+    return s.sort_values("c")
+
+
+def fig_shifts_main(O, P):
+    plt = _style()
+    sh = pd.read_csv(O.E / "shifts.csv")
+    fig, axs = plt.subplots(2, 5, figsize=(W, 3.5), sharex=True)
+    for ax, o in zip(axs.flat, ex.OUTPUTS):
+        d = _shift_curve(sh, o, "X14 dummy")
+        x3 = _shift_curve(sh, o, "X3 position of tau")
+        ax.axhline(0, color="#9A9A9A", lw=0.6)
+        ax.plot(d.c, d["shift"], color="#A0A0A0", lw=0.9, label="X14 dummy")
+        ax.plot(x3.c, x3["shift"], color=BAR, lw=1.2, label=r"X3 position of $\tau$")
+        ax.set_title(o)
+        ax.set_xticks([1, 25, 50])
+        ax.margins(x=0.04)
+    h, lab = axs.flat[0].get_legend_handles_labels()
+    fig.legend(h[::-1], lab[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.04))
+    fig.supxlabel("Class of the input, from its lowest to its highest values", fontsize=STYLE["axes.labelsize"])
+    fig.supylabel("Class mean minus overall mean", fontsize=STYLE["axes.labelsize"])
+    fig.tight_layout(h_pad=0.8, w_pad=0.6)
+    _save(fig, P, "fig_shifts_main.pdf", plt)
+
+
+def fig_shifts_companion(O, P):
+    plt = _style()
+    comps = O.companions
+    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.3), sharex=True, squeeze=False)
+    for j, (lab, key, d) in enumerate(comps):
+        sh = pd.read_csv(d / "shifts.csv")
+        for i, o in enumerate(["YC1", "YC4"]):
+            ax = axs[i, j]
+            dm = _shift_curve(sh, o, "C7 dummy")
+            c3 = _shift_curve(sh, o, "C3 transformation")
+            ax.axhline(0, color="#9A9A9A", lw=0.6)
+            ax.plot(dm.c, dm["shift"], color="#A0A0A0", lw=0.9, label="C7 dummy")
+            ax.plot(c3.c, c3["shift"], color=BAR, lw=1.2, label="C3 transformation")
+            ax.set_xticks([1, 25, 50])
+            ax.margins(x=0.04)
+            if i == 0:
+                ax.set_title(lab.replace("--", "–"))
+            if j == 0:
+                ax.set_ylabel(f"{o}: class mean\nminus overall mean")
+    h, lab = axs[0, 0].get_legend_handles_labels()
+    fig.legend(h[::-1], lab[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.05))
+    fig.supxlabel("Class of C3, from $c=-3$ to $c=3$", fontsize=STYLE["axes.labelsize"])
+    fig.tight_layout(h_pad=0.8, w_pad=0.6)
+    _save(fig, P, "fig_shifts_companion.pdf", plt)
+
+
+# ------------------------------------------------------------------ facts
+def facts(O):
+    """The numbers and result-dependent phrases quoted in the text."""
+    F = {}
+    N, M = O.N, _M(O.N)
+    F["factDate"] = datetime.date.today().strftime("%-d %B %Y")
+    F["factRunsAB"] = f"{2 * N:,}"
+    F["factNexp"] = f"2^{{{int(np.log2(N))}}}"
+    F["factBoot"] = "1,000"
+    F["factM"] = str(M)
+    F["factPerClassDummy"] = f"about {float(f'{2 * N / M:.2g}'):,.0f}"           # two significant figures
+    lv = [n for _, kind, n in ex.INPUTS if kind == "categorical"]
+    F["factLevels"] = span(min(lv), max(lv))
+    F["factPerClassCat"] = f"{2 * N // max(lv):,} to {2 * N // min(lv):,}"
+    off = pd.read_csv(O.out / "calibration" / "offsets.csv")
+    F["factNGFS"] = str(int(off.offset.notna().sum()))
+    rk = pd.read_csv(O.E / "ranks.csv")
+    F["factNCountries"] = str(len(rk))
+    # the dummy and delta
+    dum = {}
+    for lab, key, d in O.runs:
+        ind_ = pd.read_csv(d / "indices.csv")
+        ck = pd.read_csv(d / "indices_M_checks.csv")
+        for o in ind_.output.unique():
+            s = ind_[(ind_.output == o) & (ind_.input == O.dummy(key))].set_index("metric")
+            if "delta" not in s.index:
+                continue
+            c = ck[(ck.output == o) & (ck.metric == "delta") & (ck.input == O.dummy(key))].set_index("M")["index"]
+            x3 = ck[(ck.output == o) & (ck.metric == "delta") & (ck.input == ("X3 position of tau" if key == "main" else "C3 transformation"))].set_index("M")["index"]
+            dum[(key, o)] = {"delta": s.loc["delta", "index"], "lo": s.loc["delta", "lo"], "hi": s.loc["delta", "hi"],
+                             "ot": s.loc["ot", "index"], "M": c, "X3": x3}
+    main = {o: v for (k, o), v in dum.items() if k == "main"}
+    comp = {(k, o): v for (k, o), v in dum.items() if k != "main"}
+    F["factDummyDeltaMain"] = f"{min(v['delta'] for v in main.values()):.3f} to {max(v['delta'] for v in main.values()):.3f}"
+    F["factDummyDeltaComp"] = (f"{min(v['delta'] for v in comp.values()):.3f} to {max(v['delta'] for v in comp.values()):.3f}" if comp else "--")
+    grows = all(np.all(np.diff(v["M"].sort_index().to_numpy()) >= 0) for v in dum.values())
+    o_big = max(main, key=lambda o: main[o]["delta"])
+    cm = main[o_big]["M"].sort_index()
+    F["factDummyGrowth"] = (f"It {'grows' if grows else 'mostly grows'} with the number of classes, for {o_big} from {cm.iloc[0]:.3f} "
+                            f"with {cm.index[0]} classes to {cm.iloc[-1]:.3f} with {cm.index[-1]}.")
+    above = [(k, o) for (k, o), v in dum.items() if v["lo"] > v["delta"]]
+    if above:
+        k0, o0 = above[0]
+        v0 = dum[above[0]]
+        F["factDummyBoot"] = (f"Its bootstrap interval lies above its point estimate for {len(above)} of the {len(dum)} outputs "
+                              f"(for {o0}{'' if k0 == 'main' else ' in ' + RUN_PHRASE[k0]}, {v0['lo']:.3f}--{v0['hi']:.3f} against {v0['delta']:.3f}), "
+                              "since resampling with replacement repeats runs within each class and adds to the bias.")
+    else:
+        F["factDummyBoot"] = ""
+    same = [o for o, v in main.items() if len(v["X3"]) == len(v["M"])           # equal as printed, with three decimals
+            and [f"{x:.3f}" for x in v["X3"].sort_index()] == [f"{x:.3f}" for x in v["M"].sort_index()]]
+    if same:
+        o = same[0]
+        vals = main[o]["M"].sort_index()
+        F["factXthree"] = (f"For {o} its $\\delta$ equals the dummy's with {and_list(str(m) for m in vals.index)} classes "
+                           f"({and_list(f'{x:.3f}' for x in vals)}), so X3 has no detectable effect on {OBJECT[o]} under this metric.")
+    else:
+        F["factXthree"] = ""
+    ind_main = pd.read_csv(O.E / "indices.csv")
+    nonseed = ind_main[~ind_main.input.isin(SEEDS)]
+    cnt = {m: [int(((nonseed.output == o) & (nonseed.metric == m) & (nonseed.influential == True)).sum()) for o in ex.OUTPUTS]  # noqa: E712
+           for m in ["delta", "ot", "ST"]}
+    F["factInflDelta"], F["factInflOT"], F["factInflST"] = (span(min(cnt[m]), max(cnt[m])) for m in ["delta", "ot", "ST"])
+    diff = []
+    for lab, key, d in O.companions:
+        ind_ = pd.read_csv(d / "indices.csv")
+        for o in [o for o in cp.OUTPUTS if o in set(ind_.output)]:
+            a = set(ind_[(ind_.output == o) & (ind_.metric == "ST") & (ind_.influential == True)].input)  # noqa: E712
+            b = set(ind_[(ind_.output == o) & (ind_.metric == "delta") & (ind_.influential == True)].input)  # noqa: E712
+            if a != b:
+                diff.append((key, o))
+    if diff:
+        by_run = {}
+        for k, o in diff:
+            by_run.setdefault(k, []).append(o)
+        F["factCompFlags"] = ("the two families flag the same inputs except for "
+                              + and_list(f"{and_list(os_)} in {RUN_PHRASE[k]}" for k, os_ in by_run.items()))
+    else:
+        F["factCompFlags"] = "the two families flag the same inputs for every output"
+    F["factDummyOTMain"] = f"{max(v['ot'] for v in main.values()):.3f}"
+    F["factDummyOTComp"] = f"{max(v['ot'] for v in comp.values()):.3f}" if comp else "--"
+    # the countries named in the figure of ranks
+    roles = rank_roles(rk)
+
+    def named(role, text):
+        c, tied = roles[role]
+        return f"{c}, {text}" + (f" (tied with {and_list(sorted(tied))})" if tied else "")
+    F["factRankNamed"] = ("Named and drawn darker: " + named("first", "published first") + ", "
+                          + named("rise", "with the largest rise of the median rank") + ", "
+                          + named("fall", "with the largest fall") + ", and " + named("widest", "with the widest interval") + ".")
+    F.update(_facts_hypotheses(O))
+    F.update(_facts_convergence(O))
+    return F
+
+
+def _facts_hypotheses(O):
+    HY = O.hyp
+    full = [h for h in ["H1", "H2", "H3", "H4", "H5"] if HY[h]["share"] == 1]
+    parts = []
+    if full:
+        parts.append(f"{and_list(full)} {'hold' if len(full) > 1 else 'holds'} at every value of {'their grids' if len(full) > 1 else 'its grid'}")
+    for h in [h for h in ["H1", "H2", "H3", "H4", "H5"] if h not in full]:
+        at = _holds(HY[h])
+        text = f"{h} holds at {and_list(at.split(', '))} only" if HY[h]["share"] > 0 else f"{h} holds at no value of its grid"
+        if h == "H2":
+            p = HY["H2"]["pairs"]
+            text += f", with {sum(x['crossing'] for x in p)} of the {len(p)} adjacent pairs crossing"
+        parts.append(text)
+    return {"factHypotheses": join_groups(parts) + "."}
+
+
+def _facts_convergence(O):
+    F = {}
+    allnc, half = [], {}
+    for lab, key, d in O.runs:
+        nc = O.convergence(d)
+        h = O.half(d)
+        ind_ = pd.read_csv(d / "indices.csv")
+        for r in nc.to_dict("records"):
+            r.update(key=key, d=d)
+            s = ind_[(ind_.output == r["output"]) & (ind_.metric == r["metric"])].copy()
+            s["w"] = s.hi - s.lo
+            r["widest_input"] = s.sort_values("w").iloc[-1]
+            r["largest_input"] = s.sort_values("index").iloc[-1].input
+            if h is not None:
+                i, b, a = largest_change(ind_, h, r["output"], r["metric"])
+                r["change_input"], r["change_from"], r["change_to"] = i, b, a
+                infl = s.set_index("input").influential.get(i)
+                r["change_influential"] = bool(infl == True)  # noqa: E712
+            allnc.append(r)
+    main_nc = [r for r in allnc if r["key"] == "main"]
+    comp_nc = [r for r in allnc if r["key"] != "main"]
+    npairs = len(pd.read_csv(O.E / "convergence_final.csv"))
+    ex_ = r"$N=" + f"2^{{{int(np.log2(O.N))}}}" + "$"
+    if main_nc and comp_nc:
+        F["factConvIntro"] = (f"Neither experiment met every convergence criterion by {ex_}, the largest sample size allowed by the protocol, "
+                              "so each run stopped there and the outputs and metrics that had not converged are reported (protocol, Section 6). "
+                              r"Table~\ref{tab:convergence} lists them with their statistics.")
+    elif main_nc or comp_nc:
+        who = "The main experiment" if main_nc else "The companion experiment"
+        F["factConvIntro"] = (f"{who} did not meet every convergence criterion by {ex_}, the largest sample size allowed by the protocol, "
+                              "so its runs stopped there and the outputs and metrics that had not converged are reported (protocol, Section 6). "
+                              r"Table~\ref{tab:convergence} lists them with their statistics.")
+    else:
+        F["factConvIntro"] = f"Every run met the convergence criteria by {ex_}."
+
+    def by_metric(rows):
+        groups = []
+        for m in METRICS:
+            os_ = [r["output"] for r in rows if r["metric"] == m]
+            if os_:
+                groups.append(f"the {METRIC_PLURAL[m]} of {and_list(os_)}")
+        return join_groups(groups)
+    F["factConvMain"] = (f"In the main experiment {len(main_nc)} of the {npairs} pairs of output and metric had not converged: {by_metric(main_nc)}."
+                         if main_nc else "In the main experiment every pair of output and metric converged.")
+    keys = [key for lab, key, d in O.companions]
+    if comp_nc:
+        counts = [sum(1 for r in comp_nc if r["key"] == k) for k in keys]
+        groups = []
+        for m in METRICS:
+            phr = []
+            outs = [o for o in cp.OUTPUTS if any(r["output"] == o and r["metric"] == m for r in comp_nc)]
+            for o in outs:
+                ks = [k for k in keys if any(r["output"] == o and r["metric"] == m and r["key"] == k for r in comp_nc)]
+                if len(ks) == len(keys):
+                    phr.append(f"of {o} in every run")
+                elif len(ks) == 1:
+                    phr.append(f"of {o} in {RUN_PHRASE[ks[0]]}")
+                else:
+                    phr.append(f"of {o} in the {and_list(RUN_SHORT[k] for k in ks)} runs")
+            if phr:
+                groups.append(f"the {METRIC_PLURAL[m]} " + and_list(phr))
+        F["factConvComp"] = (f"In the companion experiment {span(min(counts), max(counts))} pairs of each run had not converged: "
+                             f"{join_groups(groups)}.")
+    else:
+        F["factConvComp"] = "In the companion experiment every pair converged."
+    allnc_ = main_nc + comp_nc
+
+    def where(r):
+        return "" if r["key"] == "main" else f" in {RUN_PHRASE[r['key']]}"
+    wid = [r for r in allnc_ if r["widest"] > CRITERIA["widest"]]
+    if wid:
+        ex_lo, ex_hi = min(r["widest"] for r in wid) - CRITERIA["widest"], max(r["widest"] for r in wid) - CRITERIA["widest"]
+        same = [r for r in wid if r["widest_input"].input == r["largest_input"]]
+        lows = [r["widest_input"].lo for r in same]
+        text = (f"The widest interval exceeded {CRITERIA['widest']:.2f} in {words(len(wid))} {'pairs' if len(wid) > 1 else 'pair'}, "
+                f"by {ex_lo:.3f}" + (f" to {ex_hi:.3f}." if len(wid) > 1 else "."))
+        if len(same) == len(wid):
+            text += (" In each of them it is the interval of the input with the largest index, whose influence is not in question, "
+                     f"with lower bounds from {min(lows):.2f} to {max(lows):.2f}." if len(wid) > 1 else
+                     f" It is the interval of the input with the largest index, whose lower bound is {lows[0]:.2f}.")
+        elif same:
+            text += f" In {words(len(same))} of them it is the interval of the input with the largest index."
+        F["factConvWidest"] = text
+    else:
+        F["factConvWidest"] = ""
+    scr = [r for r in allnc_ if r["screening"] > CRITERIA["screening"]]
+    if scr:
+        groups = []
+        for m in METRICS:
+            items = [f"of {r['output']}{where(r)} ({r['screening']:.3f})" for r in scr if r["metric"] == m]
+            if items:
+                groups.append(f"the {METRIC_PLURAL[m]} " + and_list(items))
+        F["factConvScreening"] = (f"The screening statistic exceeded {CRITERIA['screening']:.2f} in {words(len(scr))} "
+                                  f"{'pairs' if len(scr) > 1 else 'pair'}, {join_groups(groups)}.")
+    else:
+        F["factConvScreening"] = ""
+    chg = [r for r in allnc_ if r["change"] > CRITERIA["change"] and "change_input" in r]
+    if chg:
+        text = (f"The largest change of an index between $N/2$ and $N$ exceeded {CRITERIA['change']:.2f} in {words(len(chg))} "
+                f"{'pairs' if len(chg) > 1 else 'pair'}, by at most {max(r['change'] for r in chg) - CRITERIA['change']:.3f}.")
+        dumc = [r for r in chg if r["change_input"] in ("X14 dummy", "C7 dummy")]
+        other = [r for r in chg if r not in dumc]
+        if dumc:
+            mets = sorted({r["metric"] for r in dumc})
+            declines = all(r["change_to"] < r["change_from"] for r in dumc)
+            e = max(dumc, key=lambda r: abs(r["change_to"] - r["change_from"]))
+            mm = " or ".join(METRIC_SINGULAR[m] for m in mets)
+            if len(dumc) == len(chg):
+                lead = f"In {'each of them' if len(chg) > 1 else 'it'} the index that moved is the dummy's {mm}"
+            else:
+                lead = f"In {words(len(dumc))} of them the index that moved is the dummy's {mm}"
+            text += " " + lead + (f", whose bias declines as the number of runs per class grows (from {e['change_from']:.3f} to "
+                                  f"{e['change_to']:.3f} for {e['output']}{where(e)})." if declines else ".")
+        if other:
+            ups = [r["change_to"] - r["change_from"] for r in other]
+            verb = "rose" if all(u > 0 for u in ups) else ("fell" if all(u < 0 for u in ups) else "changed")
+            mags = [abs(u) for u in ups]
+            rng = f"{min(mags):.2f}" if f"{min(mags):.2f}" == f"{max(mags):.2f}" else f"{min(mags):.2f} to {max(mags):.2f}"
+            who = "an influential input" if all(r["change_influential"] for r in other) else "an input"
+            items = [f"{short(r['change_input'])} for the {METRIC_SINGULAR[r['metric']]} of {r['output']}{where(r)}" for r in other]
+            lead = (f"In the other {words(len(other))}" if dumc else ("In each of them" if len(other) > 1 else "In it"))
+            text += f" {lead} the index of {who} {verb} by {rng}: {and_list(items)}."
+        F["factConvChange"] = text
+    else:
+        F["factConvChange"] = ""
+    hit = [r for r in main_nc if r["output"] == "Y2" or (r["output"] == "Y1" and r["metric"] == "ST")]
+    F["factConvHyp"] = ("No confirmatory hypothesis rests on these pairs, since H4 uses Y2 and H5 the total-order indices of Y1, both converged."
+                        if not hit else "H4 or H5 rests on a pair that had not converged: " + and_list(f"the {METRIC_SINGULAR[r['metric']]} of {r['output']}" for r in hit) + ".")
+    return F
+
+
+def write_facts(F, P):
+    lines = ["% Numbers and result-dependent phrases quoted in the text, written by scripts/50_results.py"]
+    lines += [rf"\newcommand{{\{k}}}{{{v}}}" for k, v in F.items()]
+    (P / "facts.tex").write_text("\n".join(lines) + "\n")
+
+
+# ------------------------------------------------------------------ write
+def write(out, paper):
+    O = Outputs(out)
+    P = Path(paper)
+    (P / "tables").mkdir(parents=True, exist_ok=True)
+    (P / "figures").mkdir(parents=True, exist_ok=True)
+    tables(O, P)
+    fig_distributions(O, P)
+    fig_ranks(O, P)
+    fig_indices(O, P)
+    fig_shifts_main(O, P)
+    if O.companions:
+        fig_shifts_companion(O, P)
+    write_facts(facts(O), P)
+    shutil.copyfile(TEMPLATE, P / "results.tex")
+    return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())

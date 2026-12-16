@@ -3,7 +3,9 @@ at its final N (Sarrazin et al. 2016: widest interval, screening, ranking,
 change since N/2), for the report of what has not converged (protocol,
 Section 6). The run keeps the indices at N but not those at N/2, so the
 point estimates at N/2 are recomputed on the same Sobol' points, which gives
-the same values. Reporting only: no index or decision changes.
+the same values, written to experiment/indices_half.csv for the report of the
+inputs behind the change criterion. Reporting only: no index or decision
+changes.
   python3 -I scripts/21_convergence_table.py --out <output folder>
 """
 import sys
@@ -31,6 +33,8 @@ if __name__ == "__main__":
     n = N // 2
     Yb = {o: np.asarray(v).reshape((ex.K + 2, n) + np.shape(v)[1:]) for o, v in Y.items()}
     half, _ = sa.analyse(blocks, Yb, ex.INPUTS, ex.INTEGER, R=0, workers=a.workers)
+    pd.DataFrame([{"output": o, "metric": f, "input": name, "index": v} for o in ex.OUTPUTS for f in sa.FAMILIES
+                  for (name, _, _), v in zip(ex.INPUTS, half[o][f][0])]).to_csv(e / "indices_half.csv", index=False)
     rows = []
     for o in ex.OUTPUTS:
         for f in sa.FAMILIES:
