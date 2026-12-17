@@ -1,16 +1,21 @@
-"""Tables, figures and the results document of the paper, read from the
-output folder of the confirmatory analysis (protocol, Sections 5-7).
+"""Tables, figures and facts of the paper and of its Supplementary Material,
+read from the output folder of the confirmatory analysis (protocol, Sections
+5-7).
 
 Reporting only: nothing is estimated here. Every number comes from the files
-that the steps wrote. The numbers quoted in the text of the document are
-written to facts.tex as LaTeX macros, so that the template paper/results.tex
-of the repository holds no result.
+that the steps wrote. The numbers quoted in the text are written to facts.tex
+as LaTeX macros, so that the template paper/manuscript.tex of the repository
+holds no result. The text that states findings (abstract, Results,
+Discussion, Conclusions) is kept with the results on the author's computer
+and copied into the paper folder, under text/, when write() is given it.
 
-write(out, paper) writes paper/tables/*.tex, paper/figures/*.pdf,
-paper/facts.tex and a copy of the template, paper/results.tex.
+write(out, paper, beyond, text) writes paper/tables/*.tex,
+paper/figures/*.pdf, paper/facts.tex, copies of the template and of its
+references, and paper/text/*.tex.
 """
 import datetime
 import json
+import re
 import shutil
 from math import comb
 from pathlib import Path
@@ -21,9 +26,10 @@ import pandas as pd
 from . import companion as cp, experiment as ex, hypotheses, pipeline, sensitivity as sa, whr
 from .sensitivity import CRITERIA
 
-TEMPLATE = Path(__file__).resolve().parents[1] / "paper" / "results.tex"
-# the manuscript and its references: a second template that reads the same tables, figures and facts
+# the template of the paper, with its Supplementary Material, and its references
 MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f for f in ("manuscript.tex", "references.bib")]
+# the parts of the text that state findings, kept apart from the template
+TEXT_PARTS = ["abstract", "results", "discussion", "conclusions"]
 
 # the runs: label in tables, key, folder within the output folder
 RUNS = [("Main experiment", "main", "experiment"),
@@ -1563,10 +1569,12 @@ def _facts_beyond(O, R):
     return F
 
 # ------------------------------------------------------------------ write
-def write(out, paper, beyond=None):
-    """Write the tables, figures, facts and template copy of the results
-    document; beyond, if given, is the folder of the exploratory runs beyond
-    the cap (scripts/60_beyond_the_cap.py), reported in a section of its own."""
+def write(out, paper, beyond=None, text=None):
+    """Write the tables, figures and facts of the paper and copy its template;
+    beyond, if given, is the folder of the exploratory runs beyond the cap
+    (scripts/60_beyond_the_cap.py), reported in a section of its own, and
+    text the folder of the parts of the text that state findings (TEXT_PARTS,
+    as .tex files), which the template reads from paper/text/."""
     O = Outputs(out)
     P = Path(paper)
     (P / "tables").mkdir(parents=True, exist_ok=True)
@@ -1591,8 +1599,34 @@ def write(out, paper, beyond=None):
         fig_convergence_beyond(O, P, R)
         F.update(_facts_beyond(O, R))
     write_facts(F, P, beyond=bool(R))
-    shutil.copyfile(TEMPLATE, P / "results.tex")
     for f in MANUSCRIPT:
-        if f.exists():
-            shutil.copyfile(f, P / f.name)
+        shutil.copyfile(f, P / f.name)
+    if text is not None:
+        copy_text(text, P)
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())
+
+
+def copy_text(text, paper):
+    """Copy the parts of the text that state findings (TEXT_PARTS, as .tex
+    files of the folder text) into paper/text/, refusing any other file name."""
+    parts = sorted(Path(text).glob("*.tex"))
+    unknown = [p.stem for p in parts if p.stem not in TEXT_PARTS]
+    if unknown:
+        raise ValueError(f"unknown parts of the text in {text}: {unknown}; expected some of {TEXT_PARTS}")
+    (Path(paper) / "text").mkdir(parents=True, exist_ok=True)
+    for p in parts:
+        shutil.copyfile(p, Path(paper) / "text" / p.name)
+    return [p.stem for p in parts]
+
+
+def placement(paper):
+    """The generated tables and figures that the template and the text of the
+    paper folder do not read, and those they read more than once."""
+    P = Path(paper)
+    src = (P / "manuscript.tex").read_text() + "".join(p.read_text() for p in sorted((P / "text").glob("*.tex")))
+    src = "\n".join(re.sub(r"(?<!\\)%.*", "", line) for line in src.splitlines())     # comments do not count
+    used = re.findall(r"\\input\{tables/(\w+)\}", src) + re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{figures/(\w+)\.pdf\}", src)
+    made = {p.stem for p in (P / "tables").glob("*.tex")} | {p.stem for p in (P / "figures").glob("*.pdf")}
+    missing = sorted(made - set(used))
+    twice = sorted({u for u in used if used.count(u) > 1})
+    return missing, twice

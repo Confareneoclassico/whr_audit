@@ -1,6 +1,7 @@
-"""The results document (scripts/50_results.py) on the outputs of a synthetic
-run at a tiny sample size: every table and figure is written, the numbers
-quoted in the text are defined, and the document compiles. The convergence
+"""The paper (scripts/50_results.py) on the outputs of a synthetic run at a
+tiny sample size, with a stand-in for the text that states findings: every
+table and figure is written and placed once, the numbers quoted in the text
+are defined, and the paper compiles. The convergence
 scripts 21 and 31 run first, since the document reads the indices at N/2 that
 they save; their saved indices must reproduce the change criterion. No
 estimate from real survey data is made."""
@@ -17,6 +18,29 @@ import synthetic
 from whraudit import microdata, pipeline, results, whr
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# a stand-in for the text that states findings, kept on the author's computer: it places the tables and
+# figures of the main text, which the template leaves to the Results
+STAND_IN = {
+    "abstract": "Stand-in abstract.",
+    "results": "\n".join([
+        r"\subsection{Calibration}\label{sec:res_calibration} Table~\ref{tab:tau}, Tables~\ref{tab:mode} and~\ref{tab:offsets}.",
+        r"\input{tables/tab_tau}",
+        r"\subsection{Uncertainty}\label{sec:res_ua} Table~\ref{tab:ua}, Figures~\ref{fig:distributions} and~\ref{fig:ranks}, Tables~\ref{tab:ranks_top} and~\ref{tab:ranks_all}.",
+        r"\input{tables/tab_ua}",
+        r"\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig_distributions.pdf}\caption{Distributions.}\label{fig:distributions}\end{figure}",
+        r"\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig_ranks.pdf}\caption{Ranks. \factRankNamed}\label{fig:ranks}\end{figure}",
+        r"\input{tables/tab_ranks_top}",
+        r"\subsection{Sensitivity}\label{sec:res_sa} Figure~\ref{fig:indices}.",
+        r"\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig_indices.pdf}\caption{Indices.}\label{fig:indices}\end{figure}",
+        r"\subsection{Companion}\label{sec:res_companion} Tables~\ref{tab:companion_ua} and~\ref{tab:companion_sa}.",
+        r"\input{tables/tab_companion_ua}",
+        r"\input{tables/tab_companion_sa}",
+        r"\subsection{Hypotheses}\label{sec:res_hypotheses} Table~\ref{tab:hypotheses}. \factHypotheses",
+        r"\input{tables/tab_hypotheses}"]),
+    "discussion": "Stand-in discussion.",
+    "conclusions": "Stand-in conclusions.",
+}
 
 
 def run(script, *args):
@@ -67,8 +91,17 @@ def test_results_document(tmp_path):
     for name, arg in [("GFS", ["--gfs", raw / "gfs.csv"]), ("EVS/WVS", ["--evs-wvs", raw]), ("ESS", ["--ess", raw]),
                       ("GFS waves 1-3", ["--gfs", raw / "gfs.csv"])]:
         run("60_beyond_the_cap.py", "--dataset", name, *arg, "--out", out, "--dest", beyond, "--m0", 5, "--m-max", 7, "--R", 20)
+    text = tmp_path / "text"
+    text.mkdir()
+    for part, body in STAND_IN.items():
+        (text / f"{part}.tex").write_text(body + "\n")
     paper = tmp_path / "paper"
-    run("50_results.py", "--out", out, "--paper", paper, "--beyond", beyond, *(["--compile"] if shutil.which("latexmk") else []))
+    printed = run("50_results.py", "--out", out, "--paper", paper, "--beyond", beyond, "--text", text,
+                  *(["--compile"] if shutil.which("latexmk") else []))
+    assert "not in the paper" not in printed and "more than once" not in printed, printed
+    assert results.placement(paper) == ([], [])
+    assert sorted(p.name for p in (paper / "text").glob("*.tex")) == sorted(f"{k}.tex" for k in STAND_IN)
+    assert not (paper / "results.tex").exists()
     assert "\\beyondtrue" in (paper / "facts.tex").read_text()
     tables = {p.stem for p in (paper / "tables").glob("*.tex")}
     assert tables >= {"tab_tau", "tab_mode", "tab_offsets", "tab_ua", "tab_ranks_top", "tab_ranks_all", "tab_anchors",
@@ -81,13 +114,26 @@ def test_results_document(tmp_path):
                                                                    "fig_conv_delta", "fig_conv_ot", "fig_conv_YC1",
                                                                    "fig_conv_YC4", "fig_beyond"}
     facts = (paper / "facts.tex").read_text()
-    template = (paper / "results.tex").read_text()
+    template = (paper / "manuscript.tex").read_text()
     used = set(__import__("re").findall(r"\\(fact[A-Za-z]+)", template))
     assert used and all(rf"\newcommand{{\{u}}}" in facts for u in used)
     if shutil.which("latexmk"):
-        assert (paper / "results.pdf").stat().st_size > 0
-        log = (paper / "results.log").read_text(errors="ignore")
+        assert (paper / "manuscript.pdf").stat().st_size > 0
+        log = (paper / "manuscript.log").read_text(errors="ignore")
         assert "Undefined control sequence" not in log and "There were undefined references" not in log
+        assert "Stand-in discussion" in subprocess.run(["pdftotext", str(paper / "manuscript.pdf"), "-"], capture_output=True,
+                                                       text=True).stdout
+
+
+def test_text_parts_must_be_known(tmp_path):
+    text = tmp_path / "text"
+    text.mkdir()
+    (text / "results.tex").write_text("kept")
+    assert results.copy_text(text, tmp_path / "paper") == ["results"]
+    assert (tmp_path / "paper" / "text" / "results.tex").read_text() == "kept"
+    (text / "result.tex").write_text("misnamed")
+    with pytest.raises(ValueError, match="unknown parts"):
+        results.copy_text(text, tmp_path / "paper2")
 
 
 def test_rank_roles_break_ties_and_list_them():
