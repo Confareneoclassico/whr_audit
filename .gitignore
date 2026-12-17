@@ -19,9 +19,11 @@ prereg/*.blg
 prereg/*.toc
 prereg/*.pdf
 
-# the results document is written with results from GFS wave 3: only the template paper/results.tex is tracked
+# the results document and the manuscript are written with results from GFS wave 3: only their templates are tracked
 paper/*
 !paper/results.tex
+!paper/manuscript.tex
+!paper/references.bib
 
 # system
 .DS_Store
