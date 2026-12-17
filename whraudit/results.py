@@ -1418,13 +1418,12 @@ def fig_convergence_beyond(O, P, R):
     ax.xaxis.set_minor_locator(NullLocator())
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$2^{{{int(round(np.log2(v)))}}}$"))
     ax.set_xlim(Ns[0] / 1.3, Ns[-1] * 1.3)
-    ax.text(cap * 1.06, 0.97, "cap of the protocol", transform=ax.get_xaxis_transform(), ha="left", va="top",
-            fontsize=STYLE["legend.fontsize"], color=GREY)
     handles = [Line2D([], [], color=RUN_STYLE[key][0], marker=RUN_STYLE[key][1], lw=RUN_STYLE[key][2], ms=RUN_STYLE[key][3],
                       mec="white", mew=0.4, label=lab.replace("--", "\u2013")) for lab, key, *_ in H]
     handles += [Line2D([], [], color=GREY, ls=(0, (4, 2.5)), lw=0.9, label="Threshold"),
                 Line2D([], [], color="#555555", ls=(0, (3, 2)), marker="o", mfc="white", mec="#555555", ms=3.6,
-                       label="Beyond the cap (exploratory)")]
+                       label="Beyond the cap (exploratory)"),
+                Line2D([], [], color="#9A9A9A", lw=0.8, ls=":", label="Cap of the protocol")]
     fig.legend(handles=handles, loc="outside upper center", ncol=4)
     fig.supxlabel("Base sample size $N$", fontsize=STYLE["axes.labelsize"])
     fig.supylabel("Largest value over the outputs and metrics of the run", fontsize=STYLE["axes.labelsize"])
@@ -1478,7 +1477,7 @@ def _facts_beyond(O, R):
                    + and_list(f"${_pow2(n)}$ ({and_list(v)})" for n, v in sorted(when.items())) + ".")
     F["factBeyondPairs"] = txt
     # the pairs left, the rate of the widest interval and the drift of delta
-    left, ratios, deltas = [], [], []
+    left, ratios, deltas, proj = [], [], [], []
     for lab, key, d, b in R:
         h = pd.concat([pd.read_csv(d / "convergence.csv").tail(1), pd.read_csv(b / "convergence.csv")])
         w = h.widest.to_numpy(float)
@@ -1491,19 +1490,28 @@ def _facts_beyond(O, R):
         items = []
         for r in q.itertuples():
             cs = fails(r._asdict())
-            items.append(_pair(r.output, r.metric) + ", whose " + and_list(
-                STAT_NAME[c] + f" was {f(getattr(r, c), 3)}" for c in cs))
+            items.append(_pair(r.output, r.metric) + f" missed the criterion{'s' if len(cs) > 1 else ''} on " + and_list(
+                f"the {STAT_NAME[c]} ({f(getattr(r, c), 3)})" for c in cs))
             if r.metric == "delta" and "change" in cs:
                 deltas.append((key, d, b, r.output, n))
+            if "widest" in cs:
+                w_ = st[(st.output == r.output) & (st.metric == r.metric)].sort_values("N").widest.to_numpy(float)
+                if len(w_) > 1 and w_[-2] > 0:
+                    proj.append((key, r.output, r.metric, w_[-1], w_[-1] ** 2 / w_[-2], 2 * n))
         if len(items) > 4:
             left.append(f"In {_run_name(key)} {words(len(items))} pairs were left at $N={_pow2(n)}$ (Table~\\ref{{tab:beyond}}).")
         elif items:
             left.append(f"In {_run_name(key)} {words(len(items))} pair{'s' if len(items) > 1 else ''} "
-                        f"{'were' if len(items) > 1 else 'was'} left at $N={_pow2(n)}$: " + and_list(items) + ".")
+                        f"{'were' if len(items) > 1 else 'was'} left at $N={_pow2(n)}$: "
+                        + (", and ".join(items) if len(items) == 2 else and_list(items)) + ".")
     F["factBeyondLeft"] = " ".join(left)
     ratios = np.array([x for x in ratios if np.isfinite(x) and x > 0])
-    F["factBeyondRate"] = (f"Past the cap, the widest interval kept narrowing by a factor of {f(ratios.min(), 2)} to {f(ratios.max(), 2)} at each doubling of $N$."
-                           if ratios.size else "")
+    rate = (f"Past the cap, the widest interval kept narrowing by a factor of {f(ratios.min(), 2)} to {f(ratios.max(), 2)} at each doubling of $N$, "
+            r"against the factor $1/\sqrt{2}\approx0.71$ by which a bootstrap interval narrows when the sample doubles." if ratios.size else "")
+    for key, o, m, w, wp, n2 in proj[:2]:
+        rate += (f" At the rate of its last doubling, the widest interval of {_pair(o, m)} in {_run_name(key)} ({f(w, 3)}) "
+                 f"would be about {f(wp, 3)} at $N={_pow2(n2)}$.")
+    F["factBeyondRate"] = rate
     dtxt = []
     for key, d, b, o, n in deltas:
         st = _beyond_steps(d, b)
@@ -1522,7 +1530,8 @@ def _facts_beyond(O, R):
         dtxt.append(f"From the cap to $N={_pow2(n)}$, the largest change of the $\\delta$ of {o} between $N/2$ and $N$ was {and_list(f(v, 3) for v in seq.change)} at successive doublings. "
                     + f"At the last size it was that of {('the dummy ' + short(who) + ' itself') if who == dum else short(who)} ({f(top.iloc[0], 3)})"
                     + (f", followed by {short(nxt)} ({f(top.iloc[1], 3)})" if nxt is not None else "")
-                    + f", whereas no optimal-transport index of {o} changed by more than {f(ot, 3)} between the same sizes.")
+                    + f", whereas the largest change of an optimal-transport index of {o} between the same sizes was "
+                    + ("below 0.001." if ot < 0.0005 else f"{f(ot, 3)}."))
     for lab, key, d, b in R:
         if key != "main":
             continue
@@ -1539,9 +1548,9 @@ def _facts_beyond(O, R):
                 continue
             x = h[(h.output == o) & (h.metric == "delta")].pivot_table(index="input", columns="N", values="index")
             who = (x[n] - x[n // 2]).abs().sort_values(ascending=False).index[0]
-            dtxt.append(f"In the main experiment the $\\delta$ of {o} met the change criterion as its largest change shrank from "
-                        f"{f(q.change.iloc[0], 3)} at the cap to {f(q.change.iloc[-1], 3)} at $N={_pow2(n)}$, while the index behind it, that of {short(who)}, "
-                        f"kept {'rising' if x.loc[who, n] > x.loc[who, cap] else 'falling'} (from {f(x.loc[who, cap], 3)} to {f(x.loc[who, n], 3)}).")
+            dtxt.append(f"In the main experiment the $\\delta$ of {o} met the change criterion as its largest change between $N/2$ and $N$ shrank from "
+                        f"{f(q.change.iloc[0], 3)} at the cap to {f(q.change.iloc[-1], 3)} at $N={_pow2(n)}$, although the index of {short(who)}, which changed most at the last size, "
+                        f"{'rose' if x.loc[who, n] > x.loc[who, cap] else 'fell'} from {f(x.loc[who, cap], 3)} to {f(x.loc[who, n], 3)} over the same sizes.")
     F["factBeyondDelta"] = " ".join(dtxt)
     return F
 
