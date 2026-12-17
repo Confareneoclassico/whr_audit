@@ -1325,8 +1325,161 @@ def _facts_convergence(O):
     return F
 
 
-def write_facts(F, P, beyond=False):
+# ------------------------------------------------------------ data facts
+RUN_KEY = {"main": "main", "GFS": "GFS", "EVS/WVS": "EVS", "ESS": "ESS", "GFS waves 1-3": "GFSpooled"}
+PAIR_KEY = [("S1", "ST"), ("S1", "delta"), ("S1", "ot"), ("ST", "delta"), ("ST", "ot"), ("delta", "ot")]
+
+
+def _code(name):
+    """'X3' for 'X3 position of tau', 'C1' for 'C1 question'."""
+    return str(name).split()[0]
+
+
+def data_facts(O):
+    """Values of the output folder that the text of the paper may quote, as
+    {key: value formatted as in the tables}; the text reads them with
+    \\fact{key}, and an unknown key stops the compilation. Keys hold letters,
+    digits, colons, dots and hyphens only, with ISO3 codes for countries and
+    the codes of inputs (X3, C1) and outputs (Y1, YC1):
+      tau:{all,hi,ess}:{k,Q,s2,s2lo,s2hi,tau,taulo,tauhi,gap}   calibration of tau (X2, X3)
+      mode:{tel,web,setel,seweb}, offset:{ISO3,n,min,max,median}  X6 and X7
+      ua:Y:{pub,mean,median,lo,hi,below,above} or ua:Y:{p,plo,phi}   uncertainty of the experiment
+      rank:ISO3:{name,pub,median,lo,hi,pfirst,ptop}, ranks:width:{min,q1,median,q3,max}
+      hyp:H:...                                                    the five hypotheses
+      comp:RUN:{n,yc1,yc1lo,yc1hi,top,toprank,toplo,tophi,yc3,first,pfirst,yc4,yc4lo,yc4hi,pairs}
+      idx:RUN:OUTPUT:METRIC:INPUT[:lo|:hi|:3]                       indices (RUN: main, GFS, EVS, ESS, GFSpooled)
+      otpart:OUTPUT:INPUT:{loc,scale,shape}                        parts of the OT index of the experiment
+      shift:RUN:OUTPUT:INPUT:LEVEL                                 conditional means (levels numbered from 1; X3, C3: first, last)
+      lmean:RUN:OUTPUT:INPUT:LEVEL                                 mean of the output at the level (overall mean plus shift)
+      agree:RUN:OUTPUT:{S1-ST,S1-delta,S1-ot,ST-delta,ST-ot,delta-ot}
+      whr:{se,spacing}:{min,median,max}, whr:gap12, whr:score:ISO3     the published scores (public)"""
+    D = {}
+    cur = whr.current().sort_values("rank")
+    sp = -np.diff(cur.ladder.to_numpy(dtype=float))
+    for k, v in [("se", cur.se.to_numpy(dtype=float)), ("spacing", sp)]:
+        D.update({f"whr:{k}:min": fz(float(np.min(v)), 3), f"whr:{k}:median": fz(float(np.median(v)), 3),
+                  f"whr:{k}:max": fz(float(np.max(v)), 3)})
+    D["whr:gap12"] = f(float(sp[0]), 3)
+    D.update({f"whr:score:{r.iso3}": f(float(r.ladder), 3) for r in cur.itertuples()})
+    for t in O.cal["tau"]:
+        lv = t["level_of_x2"]
+        k = "hi" if "high" in lv else ("ess" if "ESS" in lv else "all")
+        D.update({f"tau:{k}:k": str(t["k"]), f"tau:{k}:Q": f(t["Q"], 1), f"tau:{k}:s2": f(t["sigma2"], 3),
+                  f"tau:{k}:s2lo": f(t["sigma2_lo"], 3), f"tau:{k}:s2hi": f(t["sigma2_hi"], 3), f"tau:{k}:tau": f(t["tau"], 2),
+                  f"tau:{k}:taulo": f(t["tau_lo"], 2), f"tau:{k}:tauhi": f(t["tau_hi"], 2), f"tau:{k}:gap": f(t["mu"], 2)})
+    m = O.cal["mode"]
+    D.update({"mode:tel": f(m["beta_tel"], 3), "mode:web": f(m["beta_web"], 3), "mode:setel": f(m["se"][0], 3),
+              "mode:seweb": f(m["se"][1], 3)})
+    off = pd.read_csv(O.out / "calibration" / "offsets.csv").dropna(subset=["offset"])
+    D.update({f"offset:{r.iso3}": f(r.offset, 2) for r in off.itertuples()})
+    D.update({"offset:n": str(len(off)), "offset:min": f(off.offset.min(), 2), "offset:max": f(off.offset.max(), 2),
+              "offset:median": f(float(off.offset.median()), 2)})
+    # uncertainty of the experiment, with the share of runs below and above the published configuration (percent)
+    ua = pd.read_csv(O.E / "uncertainty.csv").set_index("output")
+    Z = np.load(O.E / "outputs_AB.npz")
+    dig = {"Y1": 0, "Y4": 0, "Y7": 0, "Y8": 0, "Y3": 2, "Y6": 3, "Y10": 2}
+    for o in ex.OUTPUTS:
+        if o == "Y5":
+            continue
+        r0 = ua.loc[o]
+        if o in ("Y2", "Y9"):
+            D.update({f"ua:{o}:p": f(r0.probability, 3), f"ua:{o}:plo": f(r0.p_lo, 3), f"ua:{o}:phi": f(r0.p_hi, 3)})
+            continue
+        d0 = dig[o]
+        y = np.asarray(Z[o], dtype=float).ravel()
+        D.update({f"ua:{o}:pub": f(float(r0.published), 3 if o in ("Y10", "Y6") else (2 if d0 else 0)),
+                  f"ua:{o}:mean": f(float(r0["mean"]), 2 if d0 < 3 else 3), f"ua:{o}:median": f(float(r0.q50), d0),
+                  f"ua:{o}:lo": f(float(r0["q2.5"]), d0), f"ua:{o}:hi": f(float(r0["q97.5"]), d0),
+                  f"ua:{o}:below": f(100 * float(np.mean(y < r0.published)), 1),
+                  f"ua:{o}:above": f(100 * float(np.mean(y > r0.published)), 1)})
+    rk = pd.read_csv(O.E / "ranks.csv")
+    for r in rk.itertuples():
+        D.update({f"rank:{r.iso3}:name": esc(r.country), f"rank:{r.iso3}:pub": str(int(r.published)),
+                  f"rank:{r.iso3}:median": f(float(r.rank_median), 0), f"rank:{r.iso3}:lo": str(int(r.rank_lo)),
+                  f"rank:{r.iso3}:hi": str(int(r.rank_hi)), f"rank:{r.iso3}:pfirst": f(float(r.p_first), 3),
+                  f"rank:{r.iso3}:ptop": f(float(r.p_top10), 2)})
+    w = rk.rank_hi.astype(int) - rk.rank_lo.astype(int)
+    D.update({f"ranks:width:{k}": str(int(round(float(v)))) for k, v in
+              [("min", w.min()), ("q1", w.quantile(0.25)), ("median", w.median()), ("q3", w.quantile(0.75)), ("max", w.max())]})
+    # hypotheses
+    H = O.hyp
+    for i, st in enumerate(H["H1"]["statistics"]):
+        k = {"Spearman": "rho", "Kendall tau-b": "kt", "top-down": "td"}[st]
+        D.update({f"hyp:H1:{k}": f(H["H1"]["point"][i]), f"hyp:H1:{k}lo": f(H["H1"]["lo"][i]), f"hyp:H1:{k}hi": f(H["H1"]["hi"][i])})
+    nc, npairs = sum(q["crossing"] for q in H["H2"]["pairs"]), len(H["H2"]["pairs"])
+    D.update({"hyp:H2:cross": str(nc), "hyp:H2:pairs": str(npairs), "hyp:H2:share": f(nc / npairs)})
+    D.update({"hyp:H3:tau": f(H["H3"]["tau"]), "hyp:H3:lo": f(H["H3"]["tau_lo"]), "hyp:H3:hi": f(H["H3"]["tau_hi"])})
+    D.update({"hyp:H4:p": f(H["H4"]["point"], 3), "hyp:H4:lo": f(H["H4"]["lo"], 3), "hyp:H4:hi": f(H["H4"]["hi"], 3)})
+    D.update({"hyp:H5:diff": f(H["H5"]["point"]), "hyp:H5:lo": f(H["H5"]["lo"]), "hyp:H5:hi": f(H["H5"]["hi"]),
+              "hyp:H5:input": _code(ex.INPUTS[H["H5"]["largest_input"]][0])})
+    D.update({f"hyp:{h}:gridshare": f(H[h]["share"]) for h in ["H1", "H2", "H3", "H4"]})
+    # companion experiment
+    for lab, key, d in O.companions:
+        k = RUN_KEY[key]
+        u = pd.read_csv(d / "uncertainty.csv").set_index("output")
+        r_ = pd.read_csv(d / "ranks.csv")
+        top = r_.sort_values("published").iloc[0]
+        fq = r_.sort_values("p_first", ascending=False).iloc[0]
+        y1, y3, y4 = u.loc["YC1"], u.loc["YC3"], u.loc["YC4"]
+        D.update({f"comp:{k}:n": str(len(r_)), f"comp:{k}:yc1": f(float(y1.q50)), f"comp:{k}:yc1lo": f(float(y1["q2.5"])),
+                  f"comp:{k}:yc1hi": f(float(y1["q97.5"])), f"comp:{k}:top": esc(O.names[top.iso3]),
+                  f"comp:{k}:toprank": str(int(top.rank_median)), f"comp:{k}:toplo": str(int(top.rank_lo)),
+                  f"comp:{k}:tophi": str(int(top.rank_hi)), f"comp:{k}:yc3": f(float(y3.probability), 3),
+                  f"comp:{k}:first": esc(O.names[fq.iso3]), f"comp:{k}:pfirst": f(float(fq.p_first)),
+                  f"comp:{k}:yc4": str(int(y4.q50)), f"comp:{k}:yc4lo": str(int(y4["q2.5"])),
+                  f"comp:{k}:yc4hi": str(int(y4["q97.5"])), f"comp:{k}:pairs": f"{comb(len(r_), 2):,}"})
+    # indices, parts of the OT index, conditional means and agreement of every run
+    for lab, key, d in O.runs:
+        k = RUN_KEY[key]
+        for r in pd.read_csv(d / "indices.csv").to_dict("records"):
+            if r["metric"] in ("loc", "scale", "shape"):
+                if key == "main":
+                    D[f"otpart:{r['output']}:{_code(r['input'])}:{r['metric']}"] = f(float(r["index"]), 3)
+                continue
+            b = f"idx:{k}:{r['output']}:{r['metric']}:{_code(r['input'])}"
+            D.update({b: f(float(r["index"]), 2), b + ":3": f(float(r["index"]), 3), b + ":lo": f(float(r["lo"]), 2),
+                      b + ":hi": f(float(r["hi"]), 2)})
+        sh = pd.read_csv(d / "shifts.csv")
+        sh["class"] = sh["class"].astype(str)
+        um = pd.read_csv(d / "uncertainty.csv").set_index("output")
+        for (o, name), g in sh.groupby(["output", "input"]):
+            dg = SHIFT_DIGITS.get(o, 3)
+            # the mean of the output at the level: its overall mean (a probability for indicators) plus the shift
+            mu = np.nan
+            if o in um.index:
+                mu = float(um.loc[o, "probability"]) if not pd.isna(um.loc[o, "probability"]) else float(um.loc[o, "mean"])
+            kind = {x[0]: x[1] for x in O.inputs(key, d)}.get(name)
+            if kind == "continuous":
+                g = g.assign(c=g["class"].astype(int)).sort_values("c")
+                for pos, j in [("first", 0), ("last", -1)]:
+                    D[f"shift:{k}:{o}:{_code(name)}:{pos}"] = fz(float(g["shift"].iloc[j]), dg)
+                    D[f"lmean:{k}:{o}:{_code(name)}:{pos}"] = fz(mu + float(g["shift"].iloc[j]), dg)
+                continue
+            labels = ex.LEVEL_LABELS.get(name) if key == "main" else None
+            for c, v in zip(g["class"], g["shift"]):
+                lev = labels.index(c) + 1 if labels and c in labels else c
+                D[f"shift:{k}:{o}:{_code(name)}:{lev}"] = fz(float(v), dg)
+                D[f"lmean:{k}:{o}:{_code(name)}:{lev}"] = fz(mu + float(v), dg)
+        ag = pd.read_csv(d / "agreement_by_output.csv")
+        for o in ag.output.unique():
+            mm = ag[ag.output == o].set_index("metric")
+            for a_, b_ in PAIR_KEY:
+                v = mm.loc[a_, b_] if a_ in mm.index and b_ in mm.columns else np.nan
+                if not pd.isna(v):
+                    D[f"agree:{k}:{o}:{a_}-{b_}"] = f(float(v))
+    bad = [k for k in D if not re.fullmatch(r"[A-Za-z0-9:.\-]+", k)]
+    if bad:
+        raise ValueError(f"keys of data facts outside the allowed characters: {bad[:5]}")
+    return D
+
+
+def write_facts(F, P, beyond=False, D=None):
     lines = ["% Numbers and result-dependent phrases quoted in the text, written by scripts/50_results.py"]
+    # \fact{key}: a value of the output folder (data_facts); an unknown key stops the compilation
+    lines += [r"\makeatletter", r"\newcommand{\factdef}[2]{\@namedef{fact@#1}{#2}}",
+              r"\newcommand{\fact}[1]{\@ifundefined{fact@#1}{\PackageError{facts}{Unknown fact #1}{The key is not in facts.tex}}{\@nameuse{fact@#1}}}",
+              r"\makeatother"]
+    lines += [rf"\factdef{{{k}}}{{{v}}}" for k, v in (D or {}).items()]
     lines += [r"\newif\ifbeyond"] + ([r"\beyondtrue"] if beyond else [])      # the exploratory section beyond the cap
     lines += [rf"\newcommand{{\{k}}}{{{v}}}" for k, v in F.items()]
     (P / "facts.tex").write_text("\n".join(lines) + "\n")
@@ -1598,7 +1751,7 @@ def write(out, paper, beyond=None, text=None):
         tab_beyond(O, P, R)
         fig_convergence_beyond(O, P, R)
         F.update(_facts_beyond(O, R))
-    write_facts(F, P, beyond=bool(R))
+    write_facts(F, P, beyond=bool(R), D=data_facts(O))
     for f in MANUSCRIPT:
         shutil.copyfile(f, P / f.name)
     if text is not None:

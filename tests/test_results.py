@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STAND_IN = {
     "abstract": "Stand-in abstract.",
     "results": "\n".join([
-        r"\subsection{Calibration}\label{sec:res_calibration} Table~\ref{tab:tau}, Tables~\ref{tab:mode} and~\ref{tab:offsets}.",
+        r"\subsection{Calibration}\label{sec:res_calibration} Table~\ref{tab:tau}, Tables~\ref{tab:mode} and~\ref{tab:offsets}, "
+        r"$\tau=\fact{tau:all:tau}$, Finland \fact{rank:FIN:median}, \fact{idx:main:Y1:ST:X5} and \fact{shift:main:Y10:X9:2}.",
         r"\input{tables/tab_tau}",
         r"\subsection{Uncertainty}\label{sec:res_ua} Table~\ref{tab:ua}, Figures~\ref{fig:distributions} and~\ref{fig:ranks}, Tables~\ref{tab:ranks_top} and~\ref{tab:ranks_all}.",
         r"\input{tables/tab_ua}",
@@ -102,6 +103,10 @@ def test_results_document(tmp_path):
     assert results.placement(paper) == ([], [])
     assert sorted(p.name for p in (paper / "text").glob("*.tex")) == sorted(f"{k}.tex" for k in STAND_IN)
     assert not (paper / "results.tex").exists()
+    D = results.data_facts(results.Outputs(out))
+    assert {"tau:all:tau", "ua:Y1:median", "rank:FIN:pfirst", "hyp:H5:diff", "comp:GFS:yc1", "idx:main:Y1:ST:X5",
+            "otpart:Y10:X9:loc", "shift:main:Y10:X9:2", "shift:main:Y1:X3:last", "agree:main:Y1:ST-delta"} <= set(D)
+    assert "\\factdef{tau:all:tau}{" + D["tau:all:tau"] + "}" in (paper / "facts.tex").read_text()
     assert "\\beyondtrue" in (paper / "facts.tex").read_text()
     tables = {p.stem for p in (paper / "tables").glob("*.tex")}
     assert tables >= {"tab_tau", "tab_mode", "tab_offsets", "tab_ua", "tab_ranks_top", "tab_ranks_all", "tab_anchors",
