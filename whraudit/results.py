@@ -22,6 +22,8 @@ from . import companion as cp, experiment as ex, hypotheses, pipeline, sensitivi
 from .sensitivity import CRITERIA
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "paper" / "results.tex"
+# the manuscript and its references: a second template that reads the same tables, figures and facts
+MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f for f in ("manuscript.tex", "references.bib")]
 
 # the runs: label in tables, key, folder within the output folder
 RUNS = [("Main experiment", "main", "experiment"),
@@ -1022,6 +1024,12 @@ def facts(O):
     F["factNGFS"] = str(int(off.offset.notna().sum()))
     rk = pd.read_csv(O.E / "ranks.csv")
     F["factNCountries"] = str(len(rk))
+    # the countries of each companion dataset, the same set in every run of the dataset
+    cname = {"GFS": "factCompCountriesGFS", "EVS/WVS": "factCompCountriesEVS", "ESS": "factCompCountriesESS",
+             "GFS waves 1-3": "factCompCountriesGFSpooled"}
+    for lab, key, d in O.runs:
+        if key in cname and (d / "setup.json").exists():
+            F[cname[key]] = str(len(json.loads((d / "setup.json").read_text())["countries"]))
     # the dummy and delta
     dum = {}
     for lab, key, d in O.runs:
@@ -1584,4 +1592,7 @@ def write(out, paper, beyond=None):
         F.update(_facts_beyond(O, R))
     write_facts(F, P, beyond=bool(R))
     shutil.copyfile(TEMPLATE, P / "results.tex")
+    for f in MANUSCRIPT:
+        if f.exists():
+            shutil.copyfile(f, P / f.name)
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())

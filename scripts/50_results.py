@@ -1,8 +1,9 @@
 """Step 6. Tables, figures and the results document, from the output folder
 (reporting only: nothing is estimated). Writes <paper>/tables/*.tex,
 <paper>/figures/*.pdf, <paper>/facts.tex (the numbers quoted in the text) and
-<paper>/results.tex (a copy of paper/results.tex), and compiles the document
-with latexmk when asked. The paper folder holds results from GFS wave 3, so
+<paper>/results.tex (a copy of paper/results.tex), with the manuscript
+(paper/manuscript.tex and paper/references.bib), which reads the same tables,
+figures and facts, and compiles both documents with latexmk when asked. The paper folder holds results from GFS wave 3, so
 it stays on the author's computer like the output folder.
   python3 -I scripts/50_results.py --out <output folder> --paper <folder> [--beyond <folder>] [--compile]
 """
@@ -26,6 +27,8 @@ if __name__ == "__main__":
     for f in results.write(a.out, a.paper, a.beyond):
         print(f)
     if a.compile:
-        subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", "results.tex"], cwd=a.paper,
-                       check=True, stdout=subprocess.DEVNULL)
-        print("results.pdf")
+        for doc in ["results", "manuscript"]:
+            if (a.paper / f"{doc}.tex").exists():
+                subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", f"{doc}.tex"], cwd=a.paper,
+                               check=True, stdout=subprocess.DEVNULL)
+                print(f"{doc}.pdf")
