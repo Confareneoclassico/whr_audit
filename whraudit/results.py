@@ -1311,14 +1311,245 @@ def _facts_convergence(O):
     return F
 
 
-def write_facts(F, P):
+def write_facts(F, P, beyond=False):
     lines = ["% Numbers and result-dependent phrases quoted in the text, written by scripts/50_results.py"]
+    lines += [r"\newif\ifbeyond"] + ([r"\beyondtrue"] if beyond else [])      # the exploratory section beyond the cap
     lines += [rf"\newcommand{{\{k}}}{{{v}}}" for k, v in F.items()]
     (P / "facts.tex").write_text("\n".join(lines) + "\n")
 
 
+# ------------------------------------------------------- beyond the cap (exploratory)
+def _beyond_runs(O, B):
+    """The runs carried beyond the cap (scripts/60_beyond_the_cap.py): label,
+    key, confirmatory folder and continuation folder."""
+    if B is None:
+        return []
+    B = Path(B)
+    return [(lab, key, d, B / d.relative_to(O.out)) for lab, key, d in O.runs if (B / d.relative_to(O.out) / "run.json").exists()]
+
+
+def _pow2(n):
+    return f"2^{{{int(round(np.log2(n)))}}}"
+
+
+def _run_name(key, lab=None):
+    return "the main experiment" if key == "main" else RUN_PHRASE[key]
+
+
+def _pair(o, m):
+    return f"the {METRIC_SINGULAR[m]} of {o}"
+
+
+def _beyond_steps(d, b):
+    """Statistics of every output and metric at every N, the replay of the
+    confirmatory run (convergence_steps.csv) followed by its continuation."""
+    return pd.concat([pd.read_csv(d / "convergence_steps.csv"), pd.read_csv(b / "convergence_steps.csv")], ignore_index=True)
+
+
+def _beyond_history(d, b):
+    return pd.concat([pd.read_csv(d / "convergence_history.csv"), pd.read_csv(b / "convergence_history.csv")], ignore_index=True)
+
+
+def tab_beyond(O, P, R):
+    rows = []
+    for lab, key, d, b in R:
+        run = json.loads((b / "run.json").read_text())
+        last = pd.read_csv(b / "convergence.csv").iloc[-1]
+        st = pd.read_csv(b / "convergence_steps.csv")
+        st = st[st.N == run["N"]]
+        fl = fails(last)
+        cellf = lambda c, v: (r"\textbf{" + f(v, 3) + "}") if c in fl else f(v, 3)  # noqa: E731
+        left = [f"{r.output} {METRIC[r.metric]} ({', '.join(CRIT_SHORT[c] for c in fails(r._asdict()))})"
+                for r in st[~st.converged.astype(bool)].itertuples()]
+        rows.append([lab, f"${_pow2(run['N'])}$", f"at ${_pow2(run['N'])}$" if run["converged"] else "no",
+                     cellf("widest", last.widest), cellf("screening", last.screening), cellf("ranking", last.ranking),
+                     cellf("change", last.change), ("; ".join(left) if len(left) <= 6 else f"{len(left)} of {len(st)}") if left else "none"])
+    note = (r"Exploratory, not part of the preregistered analysis (DEVIATIONS.md): each run was carried past the cap of the protocol with the same Sobol' points, seeds, bootstrap counts and stopping rule, up to $N=2^{19}$, and stopped at the first $N$ at which every output and metric met the four criteria (widest interval at most 0.05, screening at most 0.05, ranking statistic below 1, largest change between $N/2$ and $N$ at most 0.02). Statistics above their thresholds in bold. ")
+    if degenerate(O):
+        note += f"YC3 is constant in {degenerate(O)} and is left out of their statistics. "
+    note += "The GFS waves 1--3 run is exploratory in the protocol too."
+    table(P, "tab_beyond", r"Exploratory continuation beyond the cap of the protocol: for each run, the last base sample size $N$ reached, whether all four criteria of \citet{sarrazin2016} were met there, the largest value of each statistic over the outputs and metrics at that size, and the pairs left with the criteria they missed.",
+          "tab:beyond", ["Run", "Last $N$", "Criteria met", "Widest", "Screening", "Ranking", "Change", "Pairs left (criterion missed)"], rows,
+          r"lllrrrr>{\raggedright\arraybackslash}p{3.6cm}", note=note, size=r"\scriptsize", colsep="4pt")
+
+
+CRIT_SHORT = {"widest": "width", "screening": "screening", "ranking": "ranking", "change": "change"}
+STAT_NAME = {"widest": "widest interval", "screening": "screening statistic", "ranking": "ranking statistic",
+             "change": "largest change between $N/2$ and $N$"}
+
+
+def fig_convergence_beyond(O, P, R):
+    """Figure of convergence of every run (fig_convergence) carried on beyond
+    the cap: the continuation dashed with open markers, the cap dotted."""
+    from matplotlib.lines import Line2D
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    plt = _style()
+    H = [(lab, key, pd.read_csv(d / "convergence.csv"), pd.read_csv(b / "convergence.csv"),
+          int(json.loads((d / "run.json").read_text())["N"])) for lab, key, d, b in R]
+    Ns = sorted({int(n) for *_, h, g, cap in H for n in list(h.N) + list(g.N)})
+    cap = max(c for *_, c in H)
+    fig, axs = plt.subplots(2, 2, figsize=(W, 4.6), sharex=True, layout="constrained")
+    for ax, (c, thr), letter in zip(axs.flat, CRITERIA.items(), "abcd"):
+        vals = [thr]
+        for lab, key, h, g, _ in H:
+            col, mk, lw, ms = RUN_STYLE[key]
+            z = 4 if key == "main" else 3
+            s = h[["N", c]].dropna()
+            s = s[s[c] > 0]
+            ax.plot(s.N, s[c], color=col, marker=mk, lw=lw, ms=ms, mec="white", mew=0.4, zorder=z)
+            t = pd.concat([h[["N", c]].tail(1), g[["N", c]]]).dropna()
+            t = t[t[c] > 0]
+            ax.plot(t.N, t[c], color=col, lw=lw, ls=(0, (3, 2)), zorder=z)
+            u = g[["N", c]].dropna()
+            u = u[u[c] > 0]
+            ax.plot(u.N, u[c], color=col, marker=mk, ms=ms, mfc="white", mec=col, mew=0.9, ls="none", zorder=z + 1)
+            vals += list(s[c]) + list(t[c])
+        ax.axhline(thr, color=GREY, ls=(0, (4, 2.5)), lw=0.9, zorder=2)
+        ax.axvline(cap, color="#9A9A9A", lw=0.8, ls=":", zorder=1)
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        lo, hi = min(vals) / 1.4, max(vals) * 1.4
+        ax.set_ylim(lo, hi)
+        _log_ticks(ax, lo, hi)
+        ax.set_title(CRIT_TITLE[c])
+        panel_letter(ax, letter, dx=-0.15)
+    ax = axs.flat[0]
+    ax.xaxis.set_major_locator(FixedLocator(Ns))
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"$2^{{{int(round(np.log2(v)))}}}$"))
+    ax.set_xlim(Ns[0] / 1.3, Ns[-1] * 1.3)
+    ax.text(cap * 1.06, 0.97, "cap of the protocol", transform=ax.get_xaxis_transform(), ha="left", va="top",
+            fontsize=STYLE["legend.fontsize"], color=GREY)
+    handles = [Line2D([], [], color=RUN_STYLE[key][0], marker=RUN_STYLE[key][1], lw=RUN_STYLE[key][2], ms=RUN_STYLE[key][3],
+                      mec="white", mew=0.4, label=lab.replace("--", "\u2013")) for lab, key, *_ in H]
+    handles += [Line2D([], [], color=GREY, ls=(0, (4, 2.5)), lw=0.9, label="Threshold"),
+                Line2D([], [], color="#555555", ls=(0, (3, 2)), marker="o", mfc="white", mec="#555555", ms=3.6,
+                       label="Beyond the cap (exploratory)")]
+    fig.legend(handles=handles, loc="outside upper center", ncol=4)
+    fig.supxlabel("Base sample size $N$", fontsize=STYLE["axes.labelsize"])
+    fig.supylabel("Largest value over the outputs and metrics of the run", fontsize=STYLE["axes.labelsize"])
+    _save(fig, P, "fig_beyond.pdf", plt)
+
+
+def _facts_beyond(O, R):
+    """The numbers and phrases of the exploratory section beyond the cap."""
+    F = {}
+    if not R:
+        return F
+    ds = [json.loads((b / "continuation_check.json").read_text())["largest difference of its point estimates from the saved ones"] for *_, b in R]
+    F["factBeyondCheck"] = ("Each continuation reproduced the point estimates of its confirmatory run at the cap "
+                            + ("exactly" if max(ds) == 0 else f"to within {max(ds):.0e}") + " before going on.")
+    runs = {key: json.loads((b / "run.json").read_text()) for lab, key, d, b in R}
+    met = {}
+    for lab, key, d, b in R:
+        if runs[key]["converged"]:
+            met.setdefault(int(runs[key]["N"]), []).append(_run_name(key))
+    groups = sorted(met.items(), reverse=True)
+    phrases = [f"{and_list(v)} met all four criteria at $N={_pow2(n)}$" if i == 0 else f"{and_list(v)} at ${_pow2(n)}$"
+               for i, (n, v) in enumerate(groups)]
+    notmet = [lab_key for lab_key in R if not runs[lab_key[1]]["converged"]]
+    top = max(int(r["N"]) for r in runs.values())
+    s_ = and_list(phrases)
+    if notmet:
+        names = and_list(_run_name(k) for _, k, _, _ in notmet)
+        s_ = (s_ + f", whereas {names} had not met them at $N={_pow2(top)}$") if s_ else \
+            f"{'None of the runs' if len(notmet) > 1 else names} had met all four criteria at $N={_pow2(top)}$"
+    F["factBeyondMet"] = s_[0].upper() + s_[1:] + "."
+    # the pairs of the main experiment that had missed the criteria at the cap
+    main = [r for r in R if r[1] == "main"]
+    txt = ""
+    if main:
+        lab, key, d, b = main[0]
+        missed = json.loads((d / "run.json").read_text())["not converged"]
+        st = _beyond_steps(d, b)
+        cap = int(json.loads((d / "run.json").read_text())["N"])
+        when = {}
+        for pr in missed:
+            o, m = pr.split()
+            q = st[(st.output == o) & (st.metric == m) & (st.N > cap)].sort_values("N")
+            ok = q.converged.astype(bool).to_numpy()
+            if ok.size and ok[-1]:
+                i = len(ok) - 1
+                while i > 0 and ok[i - 1]:
+                    i -= 1
+                when.setdefault(int(q.N.iloc[i]), []).append(_pair(o, m))
+        if when:
+            txt = ("In the main experiment, the pairs that had missed the criteria at the cap met them from "
+                   + and_list(f"${_pow2(n)}$ ({and_list(v)})" for n, v in sorted(when.items())) + ".")
+    F["factBeyondPairs"] = txt
+    # the pairs left, the rate of the widest interval and the drift of delta
+    left, ratios, deltas = [], [], []
+    for lab, key, d, b in R:
+        h = pd.concat([pd.read_csv(d / "convergence.csv").tail(1), pd.read_csv(b / "convergence.csv")])
+        w = h.widest.to_numpy(float)
+        ratios += list(w[1:] / w[:-1])
+        if runs[key]["converged"]:
+            continue
+        n = int(runs[key]["N"])
+        st = _beyond_steps(d, b)
+        q = st[(st.N == n) & ~st.converged.astype(bool)]
+        items = []
+        for r in q.itertuples():
+            cs = fails(r._asdict())
+            items.append(_pair(r.output, r.metric) + ", whose " + and_list(
+                STAT_NAME[c] + f" was {f(getattr(r, c), 3)}" for c in cs))
+            if r.metric == "delta" and "change" in cs:
+                deltas.append((key, d, b, r.output, n))
+        if len(items) > 4:
+            left.append(f"In {_run_name(key)} {words(len(items))} pairs were left at $N={_pow2(n)}$ (Table~\\ref{{tab:beyond}}).")
+        elif items:
+            left.append(f"In {_run_name(key)} {words(len(items))} pair{'s' if len(items) > 1 else ''} "
+                        f"{'were' if len(items) > 1 else 'was'} left at $N={_pow2(n)}$: " + and_list(items) + ".")
+    F["factBeyondLeft"] = " ".join(left)
+    ratios = np.array([x for x in ratios if np.isfinite(x) and x > 0])
+    F["factBeyondRate"] = (f"Past the cap, the widest interval kept narrowing by a factor of {f(ratios.min(), 2)} to {f(ratios.max(), 2)} at each doubling of $N$."
+                           if ratios.size else "")
+    dtxt = []
+    for key, d, b, o, n in deltas:
+        st = _beyond_steps(d, b)
+        cap = int(json.loads((d / "run.json").read_text())["N"])
+        seq = st[(st.output == o) & (st.metric == "delta") & (st.N >= cap)].sort_values("N")
+        h = _beyond_history(d, b)
+        x = h[(h.output == o) & (h.N.isin([n // 2, n]))].pivot_table(index=["metric", "input"], columns="N", values="index")
+        ch = (x[n] - x[n // 2]).abs()
+        top = ch.loc["delta"].sort_values(ascending=False)
+        who = top.index[0]
+        ot = ch.loc["ot"].max() if "ot" in ch.index.get_level_values(0) else np.nan
+        dum = O.dummy(key)
+        if len(deltas) > 3:
+            continue
+        nxt = top.index[1] if len(top) > 1 else None
+        dtxt.append(f"From the cap to $N={_pow2(n)}$, the largest change of the $\\delta$ of {o} between $N/2$ and $N$ was {and_list(f(v, 3) for v in seq.change)} at successive doublings. "
+                    + f"At the last size it was that of {('the dummy ' + short(who) + ' itself') if who == dum else short(who)} ({f(top.iloc[0], 3)})"
+                    + (f", followed by {short(nxt)} ({f(top.iloc[1], 3)})" if nxt is not None else "")
+                    + f", whereas no optimal-transport index of {o} changed by more than {f(ot, 3)} between the same sizes.")
+    for lab, key, d, b in R:
+        if key != "main":
+            continue
+        cap = int(json.loads((d / "run.json").read_text())["N"])
+        st = _beyond_steps(d, b)
+        h = _beyond_history(d, b)
+        n = int(runs[key]["N"])
+        for pr in json.loads((d / "run.json").read_text())["not converged"]:
+            o, m = pr.split()
+            if m != "delta":
+                continue
+            q = st[(st.output == o) & (st.metric == "delta") & (st.N >= cap)].sort_values("N")
+            if not q.converged.astype(bool).iloc[-1]:
+                continue
+            x = h[(h.output == o) & (h.metric == "delta")].pivot_table(index="input", columns="N", values="index")
+            who = (x[n] - x[n // 2]).abs().sort_values(ascending=False).index[0]
+            dtxt.append(f"In the main experiment the $\\delta$ of {o} met the change criterion as its largest change shrank from "
+                        f"{f(q.change.iloc[0], 3)} at the cap to {f(q.change.iloc[-1], 3)} at $N={_pow2(n)}$, while the index behind it, that of {short(who)}, "
+                        f"kept {'rising' if x.loc[who, n] > x.loc[who, cap] else 'falling'} (from {f(x.loc[who, cap], 3)} to {f(x.loc[who, n], 3)}).")
+    F["factBeyondDelta"] = " ".join(dtxt)
+    return F
+
 # ------------------------------------------------------------------ write
-def write(out, paper):
+def write(out, paper, beyond=None):
+    """Write the tables, figures, facts and template copy of the results
+    document; beyond, if given, is the folder of the exploratory runs beyond
+    the cap (scripts/60_beyond_the_cap.py), reported in a section of its own."""
     O = Outputs(out)
     P = Path(paper)
     (P / "tables").mkdir(parents=True, exist_ok=True)
@@ -1336,6 +1567,12 @@ def write(out, paper):
     if O.companions:
         for o in ["YC1", "YC4"]:
             fig_conv_indices_companion(O, P, o)
-    write_facts(facts(O), P)
+    R = _beyond_runs(O, beyond)
+    F = facts(O)
+    if R:
+        tab_beyond(O, P, R)
+        fig_convergence_beyond(O, P, R)
+        F.update(_facts_beyond(O, R))
+    write_facts(F, P, beyond=bool(R))
     shutil.copyfile(TEMPLATE, P / "results.tex")
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())

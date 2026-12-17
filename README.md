@@ -48,6 +48,10 @@ Beyond the protocol, and reported apart as exploratory (`DEVIATIONS.md`), `60` c
 
     python3 -I scripts/60_beyond_the_cap.py --dataset main --out <out> --dest <folder> --workers 3
 
+Given that folder, the results document adds an appendix of its own on these runs, with a table and a figure that carries the figure of convergence on past the cap:
+
+    python3 -I scripts/50_results.py --out <out> --beyond <folder> --paper <folder> --compile
+
 The paper folder holds results from GFS wave 3, so it stays on the author's computer like the output folder, and only the template is tracked. Variable names that differ from the defaults of `whraudit/microdata.py` are passed with `--names names.json`; any such change is recorded in `DEVIATIONS.md` before results are computed. Seeds are fixed in the code.
 
 ## Data that are not in this repository

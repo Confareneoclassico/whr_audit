@@ -61,8 +61,15 @@ def test_results_document(tmp_path):
     for name, arg in [("GFS", ["--gfs", raw / "gfs.csv"]), ("EVS/WVS", ["--evs-wvs", raw]), ("ESS", ["--ess", raw]),
                       ("GFS waves 1-3", ["--gfs", raw / "gfs.csv"])]:
         run("32_companion_convergence_history.py", "--dataset", name, *arg, "--out", out, "--m0", 5, "--R", 20)
+    # the exploratory continuation beyond the cap, which a section of its own reports
+    beyond = tmp_path / "beyond"
+    run("60_beyond_the_cap.py", "--dataset", "main", "--out", out, "--dest", beyond, "--m0", 5, "--m-max", 7, "--R", 20)
+    for name, arg in [("GFS", ["--gfs", raw / "gfs.csv"]), ("EVS/WVS", ["--evs-wvs", raw]), ("ESS", ["--ess", raw]),
+                      ("GFS waves 1-3", ["--gfs", raw / "gfs.csv"])]:
+        run("60_beyond_the_cap.py", "--dataset", name, *arg, "--out", out, "--dest", beyond, "--m0", 5, "--m-max", 7, "--R", 20)
     paper = tmp_path / "paper"
-    run("50_results.py", "--out", out, "--paper", paper, *(["--compile"] if shutil.which("latexmk") else []))
+    run("50_results.py", "--out", out, "--paper", paper, "--beyond", beyond, *(["--compile"] if shutil.which("latexmk") else []))
+    assert "\\beyondtrue" in (paper / "facts.tex").read_text()
     tables = {p.stem for p in (paper / "tables").glob("*.tex")}
     assert tables >= {"tab_tau", "tab_mode", "tab_offsets", "tab_ua", "tab_ranks_top", "tab_ranks_all", "tab_anchors",
                       "tab_hypotheses", "tab_convergence", "tab_dummy", "tab_agreement", "tab_agreement_outputs",
@@ -72,7 +79,7 @@ def test_results_document(tmp_path):
                                                                    "fig_shifts_main", "fig_shifts_companion",
                                                                    "fig_convergence", "fig_conv_S1", "fig_conv_ST",
                                                                    "fig_conv_delta", "fig_conv_ot", "fig_conv_YC1",
-                                                                   "fig_conv_YC4"}
+                                                                   "fig_conv_YC4", "fig_beyond"}
     facts = (paper / "facts.tex").read_text()
     template = (paper / "results.tex").read_text()
     used = set(__import__("re").findall(r"\\(fact[A-Za-z]+)", template))
