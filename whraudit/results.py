@@ -1341,7 +1341,8 @@ def data_facts(O):
     \\fact{key}, and an unknown key stops the compilation. Keys hold letters,
     digits, colons, dots and hyphens only, with ISO3 codes for countries and
     the codes of inputs (X3, C1) and outputs (Y1, YC1):
-      tau:{all,hi,ess}:{k,Q,s2,s2lo,s2hi,tau,taulo,tauhi,gap}   calibration of tau (X2, X3)
+      tau:{all,hi,ess}:{k,Q,s2,s2lo,s2hi,tau,taulo,tauhi,gap,ratio}   calibration of tau (X2, X3); ratio: tau over
+                                                                   the median standard error of the published means
       mode:{tel,web,setel,seweb}, offset:{ISO3,n,min,max,median}  X6 and X7
       ua:Y:{pub,mean,median,lo,hi,below,above} or ua:Y:{p,plo,phi}   uncertainty of the experiment
       rank:ISO3:{name,pub,median,lo,hi,pfirst,ptop}, ranks:width:{min,q1,median,q3,max}
@@ -1366,7 +1367,8 @@ def data_facts(O):
         k = "hi" if "high" in lv else ("ess" if "ESS" in lv else "all")
         D.update({f"tau:{k}:k": str(t["k"]), f"tau:{k}:Q": f(t["Q"], 1), f"tau:{k}:s2": f(t["sigma2"], 3),
                   f"tau:{k}:s2lo": f(t["sigma2_lo"], 3), f"tau:{k}:s2hi": f(t["sigma2_hi"], 3), f"tau:{k}:tau": f(t["tau"], 2),
-                  f"tau:{k}:taulo": f(t["tau_lo"], 2), f"tau:{k}:tauhi": f(t["tau_hi"], 2), f"tau:{k}:gap": f(t["mu"], 2)})
+                  f"tau:{k}:taulo": f(t["tau_lo"], 2), f"tau:{k}:tauhi": f(t["tau_hi"], 2), f"tau:{k}:gap": f(t["mu"], 2),
+                  f"tau:{k}:ratio": f(float(t["tau"]) / float(np.median(cur.se.to_numpy(dtype=float))), 1)})
     m = O.cal["mode"]
     D.update({"mode:tel": f(m["beta_tel"], 3), "mode:web": f(m["beta_web"], 3), "mode:setel": f(m["se"][0], 3),
               "mode:seweb": f(m["se"][1], 3)})

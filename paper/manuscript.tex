@@ -248,14 +248,11 @@ Table~\ref{tab:ranks_all} gives the median rank of every country over the runs o
 
 \section{Sensitivity indices of the experiment}\label{sec:s_indices}
 
-Table~\ref{tab:indices_main} gives the four families of indices of every output of the experiment with their 95\% bootstrap intervals, and Table~\ref{tab:ot_parts} splits the optimal-transport indices of the scalar outputs into location, scale and shape. Table~\ref{tab:agreement} compares the orders of importance of the inputs across the four indices for each output, and Table~\ref{tab:agreement_outputs} across the outputs for each index.
+Table~\ref{tab:indices_main} gives the four families of indices of every output of the experiment with their 95\% bootstrap intervals. The conditional means that give the direction of the effects (protocol, Section 6) are in Table~\ref{tab:shifts_main} for the categorical inputs and in Figure~\ref{fig:shifts_main} for X3. The location part of the optimal-transport index is the mean of their squares divided by twice the variance of the output, so the conditional means give the sign that the location part leaves out. They show the direction of the first-order effect only: where the total-order index of an input is much larger than its first-order index, the sign of its effect can depend on the other inputs, and the conditional means average over them.
 
-The conditional means that give the direction of the effects (protocol, Section 6) are in Table~\ref{tab:shifts_main} for the categorical inputs and in Figure~\ref{fig:shifts_main} for X3. The location part of the optimal-transport index is the mean of their squares divided by twice the variance of the output, so the conditional means give the sign that the location part leaves out. They show the direction of the first-order effect only: where the total-order index of an input is much larger than its first-order index, the sign of its effect can depend on the other inputs, and the conditional means average over them.
+Table~\ref{tab:ot_parts} splits the optimal-transport indices of the scalar outputs into location, scale and shape. Table~\ref{tab:agreement} compares the orders of importance of the inputs across the four indices for each output, and Table~\ref{tab:agreement_outputs} across the outputs for each index.
 
 \input{tables/tab_indices_main}
-\input{tables/tab_ot_parts}
-\input{tables/tab_agreement}
-\input{tables/tab_agreement_outputs}
 \input{tables/tab_shifts_main}
 
 \begin{figure}[htbp]
@@ -263,6 +260,10 @@ The conditional means that give the direction of the effects (protocol, Section 
 \includegraphics[width=\linewidth]{figures/fig_shifts_main.pdf}
 \caption{Conditional means of each output of the experiment over the \factM{} equiprobable classes of X3, the position of $\tau$ within its interval (first-order effects): mean of the output over the runs in each class minus its overall mean (line), with the 5th to 95th percentiles of the output in the class (band) and the class means over the dummy X14 for reference. Each class holds \factPerClassDummy{} of the \factRunsAB{} runs of matrices A and B, in which every other input varies over its whole range. No band for the indicators Y2 and Y9, whose class means are shares of runs. Units as in Table~\ref{tab:shifts_main}.}\label{fig:shifts_main}
 \end{figure}
+
+\input{tables/tab_ot_parts}
+\input{tables/tab_agreement}
+\input{tables/tab_agreement_outputs}
 
 \section{Screening against the dummy}\label{sec:res_dummy}
 
