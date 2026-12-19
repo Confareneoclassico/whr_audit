@@ -142,6 +142,8 @@ def test_results_document(tmp_path):
         assert re.search(r"Tables\s+S1\s+and\s+S2", pdf_text["manuscript"])
         assert re.search(r"Section\s+3\.\d", pdf_text["supplement"])
         assert all("References" in t for t in pdf_text.values())
+        # data sets are cited with their DOIs, which plainnat leaves out for @misc entries
+        assert r"\doi{10.17605/OSF.IO/3JTZ8}" in (paper / "manuscript.bbl").read_text()
     if shutil.which("latexmk") and shutil.which("latexdiff"):
         # track changes against a copy with one fact and one word changed (scripts/51_track_changes.py)
         new = tmp_path / "paper_new"

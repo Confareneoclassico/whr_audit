@@ -25,6 +25,7 @@ paper/*
 !paper/manuscript.tex
 !paper/supplement.tex
 !paper/references.bib
+!paper/plainnat-doi.bst
 
 # system
 .DS_Store

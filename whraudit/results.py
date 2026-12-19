@@ -30,10 +30,11 @@ import pandas as pd
 from . import companion as cp, experiment as ex, hypotheses, pipeline, sensitivity as sa, whr
 from .sensitivity import CRITERIA
 
-# the templates of the paper and of its Supplementary Material, their shared preamble and their references
+# the templates of the paper and of its Supplementary Material, their shared preamble, their references
+# and the style of the references (plainnat, with the DOIs of data sets and working papers printed too)
 DOCUMENTS = ["manuscript", "supplement"]
 MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f
-              for f in ("preamble.tex", *(d + ".tex" for d in DOCUMENTS), "references.bib")]
+              for f in ("preamble.tex", *(d + ".tex" for d in DOCUMENTS), "references.bib", "plainnat-doi.bst")]
 # the parts of the text that state findings, kept apart from the template
 TEXT_PARTS = ["abstract", "results", "discussion", "conclusions"]
 
