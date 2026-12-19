@@ -27,19 +27,20 @@ The steps read the restricted files where `DATA.md` places them and write to an 
 
     python3 -I scripts/10_calibration.py --gfs <gfs_all_countries_Y1_Y2_Y3.csv> --ess <ESS folder> --out <out>
     python3 -I scripts/20_experiment.py --out <out> --workers 3
+    python3 -I scripts/23_huber_check.py --out <out>
     python3 -I scripts/30_companion.py --dataset GFS --gfs <csv> --out <out> --workers 3
     python3 -I scripts/30_companion.py --dataset ESS --ess <ESS folder> --out <out> --workers 3
     python3 -I scripts/30_companion.py --dataset EVS/WVS --evs-wvs <EVS/WVS folder> --out <out> --workers 3
     python3 -I scripts/40_hypotheses.py --out <out>
     python3 -I scripts/05_anchors.py --out <out>
 
-The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Two reporting steps then save the statistics of convergence at the final N and the indices at N/2, recomputed on the same Sobol' points (`21` for the main experiment, `31` once for each companion run, with the dataset's arguments), and the last step writes the tables, figures and facts of the paper from the output folder and copies the template `paper/manuscript.tex`, which holds the paper and its Supplementary Material. The text that states findings (abstract, Results, Discussion, Conclusions) is kept with the results on the author's computer and passed with `--text`:
+Step `23` counts the Huber fits of X11 that reach their iteration limit, which the protocol asks to report. The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Two reporting steps then save the statistics of convergence at the final N and the indices at N/2, recomputed on the same Sobol' points (`21` for the main experiment, `31` once for each companion run, with the dataset's arguments), and the last step writes the tables, figures and facts of the paper from the output folder and copies the template `paper/manuscript.tex`, which holds the paper and its Supplementary Material. The text that states findings (abstract, Results, Discussion, Conclusions) is kept with the results on the author's computer and passed with `--text`:
 
     python3 -I scripts/21_convergence_table.py --out <out>
     python3 -I scripts/31_companion_convergence_table.py --dataset GFS --gfs <csv> --out <out>
     python3 -I scripts/50_results.py --out <out> --paper <folder> --text <folder> --compile
 
-Each run logged, at every N, only the largest value of each convergence statistic. Two more reporting steps replay the runs step for step from the same inputs, check that they reproduce them, and keep every index with its interval and the four statistics of every output and metric at every N (`22` for the main experiment, `32` once for each companion run, with the dataset's arguments):
+Each run logged, at every N, only the largest value of each convergence statistic. Two more reporting steps replay the runs step for step from the same inputs, check that they reproduce them (except at the sample sizes whose statistics the exact number of classes changed, `DEVIATIONS.md`), and keep every index with its interval and the four statistics of every output and metric at every N (`22` for the main experiment, `32` once for each companion run, with the dataset's arguments):
 
     python3 -I scripts/22_convergence_history.py --out <out> --workers 3
     python3 -I scripts/32_companion_convergence_history.py --dataset GFS --gfs <csv> --out <out> --workers 3

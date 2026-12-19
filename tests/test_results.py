@@ -65,6 +65,7 @@ def test_results_document(tmp_path):
     cy, panel = synthetic.mode_inputs(whr.current())
     pipeline.calibrate(out, gfs, ess, cy=cy, panel=panel, R=100)
     pipeline.experiment_run(out, m0=5, m_max=6, R=20)
+    pipeline.huber_check(out)
     for name, frame in [("GFS", gfs3), ("EVS/WVS", evs), ("ESS", ess), ("GFS waves 1-3", gfs)]:
         pipeline.companion_run(name, frame, out, m0=5, m_max=6, R=20)
     pipeline.hypotheses_run(out)

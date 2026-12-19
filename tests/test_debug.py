@@ -84,6 +84,9 @@ def test_indices_recomputed_from_a_small_run(tmp_path):
     assert set(c["M code"]) == {3} and set(c["M protocol"]) == {4}
     v = ic.variance_check(tmp_path, cal, m=5, R=20)
     assert len(v) == 10 * 14 * 2
+    h = pipeline.huber_check(tmp_path, cal=pipeline.load_calibration(cal))
+    assert h["runs"] == 16 * 128 and 0 < h["huber fits"] < h["runs"]
+    assert h["stopped at the limit"] <= h["huber fits"] and set(h["outputs"]) == {f"Y{i}" for i in range(1, 11)}
     ua = _load("ua_check")
     r = ua.rank_check(tmp_path, cal)
     assert max(r.values()) == 0, r
@@ -132,3 +135,16 @@ def test_hypotheses_recomputed_on_synthetic_data():
     for p, r in zip(mine2["pairs"], b["pairs"], strict=True):
         assert abs(p["max_ab"] - r["max_ab"]) < 1e-12 and abs(p["max_ba"] - r["max_ba"]) < 1e-12
         assert abs(p["lo_ab"] - r["lo_ab"]) < 0.05 and abs(p["lo_ba"] - r["lo_ba"]) < 0.05
+
+
+def test_screening_against_the_dummy():
+    """An input is influential when the lower bound of its interval exceeds
+    the upper bound of the dummy's (protocol, Section 6)."""
+    import pandas as pd
+    from whraudit import report
+    inputs = [("A", "continuous", None), ("B", "continuous", None), ("D dummy", "continuous", None)]
+    rng = np.random.default_rng(0)
+    reps = np.column_stack([rng.normal(0.30, 0.01, 1000), rng.normal(0.02, 0.01, 1000), rng.normal(0.01, 0.01, 1000)])
+    t = report.index_table({"Y": {"delta": (reps.mean(axis=0), reps)}}, inputs, "D dummy").set_index("input")
+    assert t.loc["A", "influential"] and not t.loc["B", "influential"]
+    assert pd.isna(t.loc["D dummy", "influential"])

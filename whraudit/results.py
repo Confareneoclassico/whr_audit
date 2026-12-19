@@ -456,7 +456,7 @@ def _self_agreement(O):
 
 
 def _M(N):
-    return int(np.floor((2 * N) ** (1 / 3)))
+    return sa.class_count(2 * N)
 
 
 def _levels(key, name, n):
@@ -1139,17 +1139,26 @@ def facts(O):
 
 def _facts_replay(O):
     """How closely the replay of each run reproduced it (scripts 22 and 32)."""
-    ds = []
+    ds, skip = [], set()
     for lab, key, d in O.runs:
         c = json.loads((d / "replay_check.json").read_text())
-        ds += [c["largest difference of the statistics at every N"], c["largest difference of the indices at the last N"]]
+        ds += [c.get("largest difference of the statistics at every N but those of the class count",
+                     c.get("largest difference of the statistics at every N")),
+               c["largest difference of the indices at the last N"]]
+        skip |= set(c.get("sample sizes whose statistics the exact class count can change", []))
     if max(ds) == 0:
         how = "exactly"
     else:
         mant, exp = f"{max(ds):.1e}".split("e")
         how = f"to within ${mant}\\times 10^{{{int(exp)}}}$"
-    return {"factReplay": (f"Each replay reproduced the statistics that its run had logged at every sample size and the run's "
-                           f"indices at the last one {how}.")}
+    if not skip:
+        return {"factReplay": (f"Each replay reproduced the statistics that its run had logged at every sample size and the "
+                               f"run's indices at the last one {how}.")}
+    sizes = [f"$2^{{{int(np.log2(n))}}}$" for n in sorted(skip)]
+    sizes = ", ".join(sizes[:-1]) + " and " + sizes[-1] if len(sizes) > 1 else sizes[0]
+    return {"factReplay": (f"Each replay, with the number of classes computed exactly (Section~\\ref{{sec:deviations}}), "
+                           f"reproduced the statistics that its run had logged at every sample size other than {sizes}, "
+                           f"which the number of classes changes, and the run's indices at the last one {how}.")}
 
 
 def _facts_convergence_figure(O):
@@ -1357,6 +1366,32 @@ def _code(name):
     return str(name).split()[0]
 
 
+HUBER_LABEL = {"Y3": "Kendall's $\\tau_b$ with the published ranking (Y3)", "Y6": "the GDP share (Y6)",
+               "Y10": "the anchor's predicted score (Y10)"}
+
+
+def _huber_sentence(h):
+    """The Huber fits that stopped at the iteration limit and what completing
+    them would change, in words, from huber_check.json."""
+    if h["stopped at the limit"] == 0:
+        return f"none of the {h['huber fits']:,} fits stopped there."
+    out = h["outputs"]
+    whole = [o for o in out if ex.INTEGER[o]]
+    moved = [o for o in out if not ex.INTEGER[o] and out[o]["runs changed"] > 0]
+    s = (f"{h['stopped at the limit']:,} of the {h['huber fits']:,} fits "
+         f"({f(100 * h['stopped at the limit'] / h['huber fits'], 2)}\\%) stopped there. Completed, they would change ")
+    parts = []
+    if all(out[o]["runs changed"] == 0 for o in whole):
+        parts.append("no rank, count or indicator")
+    else:
+        parts += [f"{o} in {out[o]['runs changed']:,} runs" for o in whole if out[o]["runs changed"] > 0]
+    for i, o in enumerate(moved):
+        tail = f" of the {h['runs']:,} runs" if i == 0 else " runs"
+        parts.append(f"{HUBER_LABEL.get(o, o)} of {out[o]['runs changed']:,}{tail} by at most "
+                     f"{fz(float(out[o]['largest change']), 4)}")
+    return s + (", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0]) + "."
+
+
 def data_facts(O):
     """Values of the output folder that the text of the paper may quote, as
     {key: value formatted as in the tables}; the text reads them with
@@ -1377,7 +1412,8 @@ def data_facts(O):
       s1sum:RUN:OUTPUT, stsum:RUN:OUTPUT, inter:RUN:OUTPUT         sums of the first-order and total-order indices, and one
                                                                    minus the first, the share of the variance due to interactions
       agree:RUN:OUTPUT:{S1-ST,S1-delta,S1-ot,ST-delta,ST-ot,delta-ot}
-      whr:{se,spacing}:{min,median,max}, whr:gap12, whr:score:ISO3     the published scores (public)"""
+      whr:{se,spacing}:{min,median,max}, whr:gap12, whr:score:ISO3     the published scores (public)
+      huber:{runs,fits,stopped,share}, huber:Y:{runs,max}             Huber fits at the iteration limit (huber_check.json)"""
     D = {}
     cur = whr.current().sort_values("rank")
     sp = -np.diff(cur.ladder.to_numpy(dtype=float))
@@ -1498,6 +1534,16 @@ def data_facts(O):
                 v = mm.loc[a_, b_] if a_ in mm.index and b_ in mm.columns else np.nan
                 if not pd.isna(v):
                     D[f"agree:{k}:{o}:{a_}-{b_}"] = f(float(v))
+    hc = O.E / "huber_check.json"
+    if hc.exists():
+        h = json.loads(hc.read_text())
+        D.update({"huber:runs": f"{h['runs']:,}", "huber:fits": f"{h['huber fits']:,}",
+                  "huber:stopped": f"{h['stopped at the limit']:,}",
+                  "huber:share": f(100 * h["stopped at the limit"] / h["huber fits"], 2)})
+        for o, v in h["outputs"].items():
+            D[f"huber:{o}:runs"] = f"{v['runs changed']:,}"
+            D[f"huber:{o}:max"] = fz(float(v["largest change"]), 4)
+        D["huber:sentence"] = _huber_sentence(h)
     bad = [k for k in D if not re.fullmatch(r"[A-Za-z0-9:.\-]+", k)]
     if bad:
         raise ValueError(f"keys of data facts outside the allowed characters: {bad[:5]}")

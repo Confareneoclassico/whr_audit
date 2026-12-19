@@ -174,7 +174,7 @@ def partition_checks(res, inputs, integer, seed):
     continuous inputs, M = floor((2N)^(1/3)) at the final N (protocol,
     Section 6: M/2 and 2M as checks)."""
     blocks = sensitivity.Design(len(inputs), seed).blocks(res["base"])
-    M = int(np.floor((2 * res["N"]) ** (1 / 3)))
+    M = sensitivity.class_count(2 * res["N"])
     rows = []
     for m in (max(M // 2, 1), M, 2 * M):
         r, _ = sensitivity.analyse(blocks, res["Y"], inputs, integer, R=0, M=m)
@@ -224,6 +224,52 @@ def experiment_run(out, workers=None, m0=10, m_max=16, R=1000, cal=None, cy=None
     ranks = experiment.all_ranks(S, np.vstack(blocks[:2]))
     report.rank_table(ranks, S.iso3, S.names).to_csv(d / "ranks.csv", index=False)
     log(f"main experiment written (N = {res['N']}, converged: {res['converged']})")
+    return res
+
+
+
+def huber_check(out, cal=None, cy=None, maxiter_complete=5000):
+    """Huber fits of X11 that reach the iteration limit of experiment.huber
+    (50 iterations) before meeting its tolerance, over every run of the
+    design at the run's N (all k + 2 blocks), and what completing them (up to
+    maxiter_complete iterations) would change in the outputs. The protocol
+    (Section 8) asks for non-convergence to be reported; nothing in the run
+    changes. Writes experiment/huber_check.json."""
+    out = Path(out)
+    d = out / "experiment"
+    C = load_calibration(out / "calibration" / "calibration.npz") if cal is None else cal
+    S = experiment.build(C, cy)
+    N = int(json.loads((d / "run.json").read_text())["N"])
+    design = sensitivity.Design(experiment.K, SEED_MAIN)
+    blocks = design.blocks(design.base(int(np.log2(N))))
+    original = experiment.huber
+    st = {"fits": 0, "stopped": 0}
+
+    def counting(A, Y, c=1.345, maxiter=50, tol=1e-8):
+        b, b1 = original(A, Y, c, maxiter, tol), original(A, Y, c, maxiter + 1, tol)
+        st["fits"] += len(Y)
+        st["stopped"] += int((np.abs(b1 - b).max(axis=1) >= tol).sum())
+        return b
+
+    def complete(A, Y, c=1.345, maxiter=50, tol=1e-8):
+        return original(A, Y, c, maxiter_complete, tol)
+    change = {o: {"largest change": 0.0, "runs changed": 0} for o in experiment.OUTPUTS}
+    try:
+        for X in blocks:
+            experiment.huber = counting
+            a = experiment.run(S, X)
+            experiment.huber = complete
+            b = experiment.run(S, X)
+            for o in experiment.OUTPUTS:
+                dd = np.abs(np.asarray(a[o], float) - np.asarray(b[o], float))
+                dd = dd.max(axis=1) if dd.ndim == 2 else dd
+                change[o]["largest change"] = max(change[o]["largest change"], float(dd.max()))
+                change[o]["runs changed"] += int((dd > 1e-9).sum())
+    finally:
+        experiment.huber = original
+    res = {"N": N, "runs": len(blocks) * N, "huber fits": st["fits"], "stopped at the limit": st["stopped"],
+           "iterations to complete": maxiter_complete, "outputs": change}
+    write_json(res, d / "huber_check.json")
     return res
 
 
