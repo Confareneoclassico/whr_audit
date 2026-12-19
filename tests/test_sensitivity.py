@@ -156,3 +156,11 @@ def test_variance_based_estimators_equal_salib():
                         seed=1)
     assert np.allclose(out["ST"], ST[0], atol=1e-10)
     assert np.allclose(out["S1"], S1[0], atol=0.02)          # SALib centres the outputs first
+
+
+def test_class_count_is_the_exact_cube_root():
+    assert sa.class_count(4096) == 16                       # the protocol's example
+    assert [sa.class_count(2 * 2 ** m) for m in (10, 11, 14, 15, 16, 17)] == [12, 16, 32, 40, 50, 64]
+    for n in range(1, 5000):
+        m = sa.class_count(n)
+        assert m ** 3 <= n < (m + 1) ** 3

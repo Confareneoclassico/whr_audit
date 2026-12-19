@@ -13,7 +13,8 @@ summed over the components.
 
 Given-data indices, on the 2N points of A and B. Each input is split into
 classes: one per level for a categorical input, M classes of equal probability
-for a continuous one, M = floor((2N)^(1/3)) (M/2 and 2M as checks). The seeds
+for a continuous one, M = floor((2N)^(1/3)) computed exactly (M/2 and 2M as
+checks). The seeds
 get no given-data index. Delta (Borgonovo 2007) uses probability mass
 functions for integer-valued outputs and Gaussian kernel densities otherwise.
 The optimal-transport index of Borgonovo, Figalli, Plischke and Savare
@@ -260,6 +261,21 @@ def _given_data_job(args):
     return name, acc, vs, shifts
 
 
+def class_count(n_points):
+    """M, the number of equiprobable classes of a continuous input in the
+    given-data indices: the integer part of the cube root of the number of
+    points (protocol, Section 6: 16 at 4,096 points), computed exactly. The
+    floor of the floating-point cube root falls one short when the number of
+    points is a perfect cube (15.999... at 4,096), as in the code deposited
+    on 15 December 2026 (DEVIATIONS.md)."""
+    m = round(n_points ** (1 / 3))
+    while m ** 3 > n_points:
+        m -= 1
+    while (m + 1) ** 3 <= n_points:
+        m += 1
+    return m
+
+
 def analyse(blocks_X, blocks_Y, inputs, integer, R=1000, boot_seed=20261215, M=None, workers=None):
     """All indices of all outputs, with their bootstrap replicates.
 
@@ -273,7 +289,7 @@ def analyse(blocks_X, blocks_Y, inputs, integer, R=1000, boot_seed=20261215, M=N
     shifts by input (point estimate)."""
     k = len(inputs)
     N = blocks_X[0].shape[0]
-    M = int(np.floor((2 * N) ** (1 / 3))) if M is None else M
+    M = class_count(2 * N) if M is None else M
     pts = np.vstack([blocks_X[0], blocks_X[1]])               # the 2N given-data points
     gd_inputs = [i for i, (_, kind, _) in enumerate(inputs) if kind != "seed"]
     parts = [classes_of(pts[:, i], inputs[i][1], inputs[i][2], M) for i in gd_inputs]

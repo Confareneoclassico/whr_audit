@@ -83,3 +83,8 @@ def test_compare_history_needs_the_same_sizes():
     assert history.compare_history(a, b) == pytest.approx(0.1)
     with pytest.raises(ValueError):
         history.compare_history(a, b.iloc[:1])
+
+
+def test_sizes_that_the_exact_class_count_changes():
+    from whraudit import history
+    assert history.class_count_changed([2 ** m for m in range(10, 17)]) == [2048, 4096, 16384, 32768]

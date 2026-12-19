@@ -16,7 +16,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # python3 -I le
 import json  # noqa: E402
 
 import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
 
 from whraudit import companion, history, microdata, pipeline, whr  # noqa: E402
 from whraudit.cli import names, parser  # noqa: E402
@@ -58,13 +57,5 @@ if __name__ == "__main__":
     C = build(a, d)
     h = history.history(lambda X: companion.run(C, X), C.inputs, companion.INTEGER, pipeline.SEED_COMPANION[a.dataset],
                         "C7 dummy", m0=a.m0, m_max=int(np.log2(N)), R=a.R, workers=a.workers)
-    d_hist = history.compare_history(pd.read_csv(d / "convergence.csv"), h["history"])
-    d_ind = history.compare_indices(pipeline.load_indices(d / "indices.npz"), h["res"])
-    check = {"N": h["N"], "largest difference of the statistics at every N": d_hist,
-             "largest difference of the indices at the last N": d_ind}
+    check = history.check_and_write(d, h, N, pipeline.load_indices(d / "indices.npz"), pipeline.write_json, TOL)
     print(json.dumps(check, indent=1))
-    if h["N"] != N or d_hist > TOL or d_ind > TOL:
-        raise SystemExit("the replay does not reproduce the run; nothing written")
-    h["steps"].to_csv(d / "convergence_steps.csv", index=False)
-    h["indices"].to_csv(d / "convergence_history.csv", index=False)
-    pipeline.write_json(check, d / "replay_check.json")

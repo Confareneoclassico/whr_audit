@@ -103,12 +103,26 @@ def history(model, inputs, integer, seed, dummy, m0=10, m_max=16, m_record=None,
             "prev": first_prev, "N": N, "converged": ok, "res": res, "stats": stats}
 
 
-def compare_history(logged, replayed):
+def class_count_changed(sizes):
+    """The sample sizes N whose statistics the exact class count can change:
+    those at which the deposited code's floor of the floating-point cube root
+    of 2N differs from the exact one (2N a perfect cube), and the next ones,
+    whose change criterion compares with them."""
+    out = set()
+    for N in sizes:
+        if int(np.floor((2 * N) ** (1 / 3))) != sa.class_count(2 * N):
+            out |= {int(N), 2 * int(N)}
+    return sorted(out)
+
+
+def compare_history(logged, replayed, skip=()):
     """Largest absolute difference between the statistics a run logged
-    (convergence.csv) and those of its replay, over every N and criterion;
-    raises if the sample sizes differ."""
+    (convergence.csv) and those of its replay, over every N and criterion,
+    leaving out the sample sizes in skip; raises if the sample sizes differ."""
     if list(logged.N) != list(replayed.N):
         raise ValueError(f"sample sizes differ: {list(logged.N)} against {list(replayed.N)}")
+    keep = ~logged.N.isin(list(skip)).to_numpy()
+    logged, replayed = logged[keep].reset_index(drop=True), replayed[keep].reset_index(drop=True)
     d = 0.0
     for c in sa.CRITERIA:
         a, b = logged[c].to_numpy(float), replayed[c].to_numpy(float)
@@ -149,3 +163,34 @@ def compare_points(saved, prev):
             if (~np.isnan(a)).any():
                 d = max(d, float(np.nanmax(np.abs(a - b))))
     return d
+
+
+def check_and_write(d, h, N, saved_indices, write_json, tol=1e-12):
+    """Write the replay of a confirmatory run in its folder d, if it
+    reproduces the run: the same last N, the same indices at the last N, and
+    the same statistics at every N that the exact class count leaves alone
+    (class_count_changed). Writes the steps and the indices at every N, the
+    statistics at every N as the corrected code logs them (convergence.csv;
+    the deposited code's log is kept as convergence_v1.0.csv) and
+    replay_check.json, with the largest differences at the other N."""
+    from pathlib import Path
+    d = Path(d)
+    kept = d / "convergence_v1.0.csv"
+    logged = pd.read_csv(kept if kept.exists() else d / "convergence.csv")
+    skip = class_count_changed(logged.N)
+    d_hist = compare_history(logged, h["history"], skip)
+    d_changed = compare_history(logged, h["history"], [n for n in logged.N if n not in skip])
+    d_ind = compare_indices(saved_indices, h["res"])
+    check = {"N": h["N"], "largest difference of the statistics at every N but those of the class count": d_hist,
+             "sample sizes whose statistics the exact class count can change": skip,
+             "largest difference of the statistics at those sample sizes": d_changed,
+             "largest difference of the indices at the last N": d_ind}
+    if h["N"] != N or d_hist > tol or d_ind > tol:
+        raise SystemExit("the replay does not reproduce the run; nothing written")
+    if not kept.exists():
+        logged.to_csv(kept, index=False)
+    h["steps"].to_csv(d / "convergence_steps.csv", index=False)
+    h["indices"].to_csv(d / "convergence_history.csv", index=False)
+    h["history"].to_csv(d / "convergence.csv", index=False)
+    write_json(check, d / "replay_check.json")
+    return check
