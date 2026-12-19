@@ -84,6 +84,13 @@ def test_indices_recomputed_from_a_small_run(tmp_path):
     assert set(c["M code"]) == {3} and set(c["M protocol"]) == {4}
     v = ic.variance_check(tmp_path, cal, m=5, R=20)
     assert len(v) == 10 * 14 * 2
+    ua = _load("ua_check")
+    r = ua.rank_check(tmp_path, cal)
+    assert max(r.values()) == 0, r
+    t = ua.output_check(tmp_path, R=200)
+    exact = t[~t.quantity.isin(["p_lo", "p_hi"])]
+    assert exact["diff"].max() < 1e-12, exact.sort_values("diff").tail()
+    assert t[t.quantity.isin(["p_lo", "p_hi"])]["diff"].max() < 0.1
 
 
 def test_second_companion_agrees_with_the_pipeline():
