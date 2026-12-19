@@ -3,8 +3,10 @@ written by scripts/50_results.py (manuscript.tex with its text parts, tables,
 facts and figures). Each build is flattened into one file: the tables and
 text parts are inlined and every fact (\\fact{key} and the \\fact... macros of
 facts.tex) is replaced by its value, so that latexdiff marks changed numbers
-as well as changed words. The difference is compiled in a copy of the new
-build. Figures are not compared.
+as well as changed words. A figure whose file changed (metadata aside) is shown
+twice, the old one crossed out at half size above the new one, as latexdiff's
+--graphics-markup=both does. The difference is compiled in a copy of the new
+build.
   python3 -I scripts/51_track_changes.py --old <build> --new <build> --dest <folder> [--latexdiff <script>]
 """
 import argparse
@@ -95,6 +97,16 @@ def flat_build(build):
     return expand(flatten(build, (build / "manuscript.tex").read_text()), keys, macros)
 
 
+def _content(pdf):
+    """A figure's bytes without the dates and identifiers that change at every save."""
+    return re.sub(rb"/(CreationDate|ModDate) \(D:[^)]*\)|/ID \[<[0-9a-fA-F]*> *<[0-9a-fA-F]*>\]", b"", pdf.read_bytes())
+
+
+def changed_figures(old, new):
+    return sorted(f.name for f in (new / "figures").glob("*")
+                  if (old / "figures" / f.name).exists() and _content(old / "figures" / f.name) != _content(f))
+
+
 def track_changes(old, new, dest, latexdiff="latexdiff", compile_=True):
     old, new, dest = Path(old), Path(new), Path(dest)
     if dest.exists():
@@ -105,10 +117,21 @@ def track_changes(old, new, dest, latexdiff="latexdiff", compile_=True):
         return [n for n in names if n.endswith((".aux", ".log", ".out", ".fls", ".fdb_latexmk", ".bbl", ".blg",
                                                 ".pdf", ".synctex.gz"))]
     shutil.copytree(new, dest, ignore=ignore)
-    (dest / "old.tex").write_text(flat_build(old))
+    old_text = flat_build(old)
+    redrawn = changed_figures(old, new)
+    if redrawn:
+        (dest / "figures_old").mkdir()
+    for name in redrawn:                                       # the old figure under its own path, so that both show
+        shutil.copy(old / "figures" / name, dest / "figures_old" / name)
+        stem = re.escape(Path(name).stem)
+        old_text = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?\{)figures/(" + stem + r")((?:\.pdf|\.png)?)\}",
+                          r"\1figures_old/\2\3}", old_text)
+    (dest / "old.tex").write_text(old_text)
     (dest / "new.tex").write_text(flat_build(new))
+    (dest / "redrawn_figures.txt").write_text("\n".join(redrawn) + ("\n" if redrawn else ""))
     cmd = (["perl", latexdiff] if Path(latexdiff).exists() else [latexdiff]) + [
-        "--encoding=utf8", "--math-markup=whole", "--disable-citation-markup", "old.tex", "new.tex"]
+        "--encoding=utf8", "--math-markup=whole", "--disable-citation-markup", "--graphics-markup=both",
+        "old.tex", "new.tex"]
     r = subprocess.run(cmd, cwd=dest, capture_output=True, text=True, check=True)
     (dest / "manuscript_diff.tex").write_text(r.stdout)
     if compile_:
