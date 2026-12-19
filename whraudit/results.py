@@ -405,15 +405,18 @@ def tab_dummy(O, P):
             dd = dd.iloc[0]
             cm = ck[(ck.output == o) & (ck.metric == "delta") & (ck.input == dum)].set_index("M")["index"]
             ot = s[(s.metric == "ot") & (s.input == dum)].iloc[0]
-            nd = int((s[(s.metric == "delta")].influential == True).sum())  # noqa: E712
-            nst = int(((s.metric == "ST") & (s.influential == True) & ~s.input.isin(SEEDS)).sum())  # noqa: E712
+            n_infl = [int(((s.metric == m) & (s.influential == True) & ~s.input.isin(SEEDS)).sum())  # noqa: E712
+                      for m in METRICS]
             Ms = sorted(cm.index)
             rows.append([lab if first else "", o, f(cm[Ms[0]], 3), f(dd["index"], 3), f(cm[Ms[2]], 3), iv(dd.lo, dd.hi, 3),
-                         f(ot["index"], 3), str(nd), str(nst)])
+                         f(ot["index"], 3)] + [str(n) for n in n_infl])
             first = False
-    table(P, "tab_dummy", r"The dummy input and the screening of the moment-independent index $\delta$: the dummy's $\delta$ with $M/2$, $M$ and $2M$ classes ($M=" + str(_M(O.N)) + r"$ at the final $N$), its 95\% bootstrap interval with $M$ classes, its optimal-transport index, and the number of inputs other than the seeds found influential under $\delta$ and under $S_T$.",
-          "tab:dummy", ["Run", "Output", r"$\delta$, $M/2$", r"$\delta$, $M$", r"$\delta$, $2M$", r"95\% interval, $M$", "OT", r"Influential, $\delta$", r"Influential, $S_T$"], rows, "llrrrrrrr",
-          note=r"An input is influential when the lower bound of its interval exceeds the upper bound of the dummy's. The dummy does not enter the model, so its variance-based indices are exactly zero with intervals of zero width, and under $S_1$ and $S_T$ an input is influential when the lower bound of its interval is positive. Under $\delta$ the dummy measures the estimator's positive bias with $M$ classes. Y2, Y9 and YC3 are indicators.", size=r"\scriptsize")
+    head = [r" & & \multicolumn{4}{c}{$\delta$ of the dummy} & OT of & \multicolumn{4}{c}{Influential under} \\",
+            r"\cmidrule(lr){3-6}\cmidrule(lr){8-11}",
+            r"Run & Output & $M/2$ & $M$ & $2M$ & 95\% interval, $M$ & the dummy & " + " & ".join(METRIC[m] for m in METRICS) + r" \\"]
+    table(P, "tab_dummy", r"The dummy input and the screening of the inputs: the dummy's $\delta$ with $M/2$, $M$ and $2M$ classes ($M=" + str(_M(O.N)) + r"$ at the final $N$), its 95\% bootstrap interval with $M$ classes, its optimal-transport index, and the number of inputs other than the seeds found influential under each of the four indices.",
+          "tab:dummy", None, rows, "ll" + "r" * 9, head=head,
+          note=r"An input is influential when the lower bound of its interval exceeds the upper bound of the dummy's. The dummy does not enter the model, so its variance-based indices are exactly zero with intervals of zero width, and under $S_1$ and $S_T$ an input is influential when the lower bound of its interval is positive. Under $\delta$ the dummy measures the estimator's positive bias with $M$ classes. The given-data indices are not computed for the seeds X1 and X5, which are left out of every count. Y2, Y9 and YC3 are indicators.", size=r"\scriptsize")
 
 
 def tab_agreement(O, P):
@@ -490,29 +493,31 @@ def tab_companion(O, P):
           note=r"Reference rankings for YC4: the ladder mean of wave 3 for the GFS, the life-satisfaction mean of round 11 for the ESS and of the joint file for EVS/WVS. The run on GFS waves 1--3 is exploratory, since waves 1 and 2 were seen before registration. "
           + rf"Every run has {(k + 2) * Nc:,} model evaluations ($N=2^{{{int(np.log2(Nc))}}}$, {words(k + 2)} blocks), and the medians and intervals use the {2 * Nc:,} runs of A and B.", size=r"\scriptsize")
     srows = []
-    names = [x[0] for x in O.inputs("GFS", O.companions[0][2])] if O.companions else []
-    for o in ["YC1", "YC4"]:
+    for lab, key, d in O.companions:
+        ind_ = pd.read_csv(d / "indices.csv")
         if srows:
             srows.append("MID")
-        for i, nmx in enumerate(names):
-            row = [o if i == 0 else "", nmx]
-            for lab, key, d in O.companions:
-                lev = {x[0]: x[2] for x in O.inputs(key, d)}
-                ind_ = pd.read_csv(d / "indices.csv")
-                for mtr in ["ST", "delta"]:
-                    s = ind_[(ind_.output == o) & (ind_.metric == mtr) & (ind_.input == nmx)]
-                    if lev[nmx] == 1 or s.empty:
+        first = True
+        for nmx, kind, nlev in O.inputs(key, d):
+            if nlev == 1:                                   # a single level in this dataset
+                continue
+            row = [lab if first else "", nmx]
+            for o in ["YC1", "YC4"]:
+                for mtr in METRICS:
+                    s_ = ind_[(ind_.output == o) & (ind_.metric == mtr) & (ind_.input == nmx)]
+                    if s_.empty:
                         row.append("--")
                         continue
-                    s = s.iloc[0]
-                    row.append(f(s["index"]) + ("$^{*}$" if s.influential == True else ""))  # noqa: E712
+                    s_ = s_.iloc[0]
+                    row.append(fz(float(s_["index"]), 2) + ("$^{*}$" if s_.influential == True else ""))  # noqa: E712
             srows.append(row)
-    head = [" & & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{lab}}}" for lab, key, d in O.companions) + r" \\",
-            "".join(rf"\cmidrule(lr){{{3 + 2 * i}-{4 + 2 * i}}}" for i in range(len(O.companions))),
-            "Output & Input & " + " & ".join(r"$S_T$ & $\delta$" for _ in O.companions) + r" \\"]
-    table(P, "tab_companion_sa", r"Sensitivity analysis of the companion experiment: total-order and moment-independent indices of the inputs C1--C7 for Kendall's $\tau_b$ with the WHR ranking (YC1) and for the pairwise reversals (YC4), by dataset. An asterisk marks an influential input.",
-          "tab:companion_sa", None, srows, "ll" + "r" * (2 * len(O.companions)), head=head, colsep="4pt",
-          note=r"A dash marks an input with a single level in the dataset (EVS/WVS: life satisfaction only, one round and no mode recorded; GFS wave 3: one wave). All indices with their 95\% intervals are in Table~\ref{tab:indices_companion}.", size=r"\scriptsize")
+            first = False
+    head = [r" & & \multicolumn{4}{c}{YC1} & \multicolumn{4}{c}{YC4} \\",
+            r"\cmidrule(lr){3-6}\cmidrule(lr){7-10}",
+            "Dataset & Input & " + " & ".join([METRIC[m] for m in METRICS] * 2) + r" \\"]
+    table(P, "tab_companion_sa", r"Sensitivity analysis of the companion experiment: the four indices of each input for Kendall's $\tau_b$ with the WHR ranking (YC1) and for the pairwise reversals (YC4), by dataset. An asterisk marks an influential input.",
+          "tab:companion_sa", None, srows, "ll" + "r" * (2 * len(METRICS)), head=head, colsep="4pt",
+          note=r"Inputs with a single level in a dataset are left out: C1, C5 and C6 in EVS/WVS, which asked only about life satisfaction, in one file and without a recorded mode, and C6 in GFS wave 3, a single wave. In the run on GFS waves 1--3, C6 is the wave. The dummy C7 does not enter the model, so its $S_1$ and $S_T$ are exactly zero, and its $\delta$ measures the bias of the estimator. All indices with their 95\% intervals are in Table~\ref{tab:indices_companion}.", size=r"\scriptsize")
 
 
 def _cell(s):
@@ -1079,24 +1084,21 @@ def facts(O):
     ind_main = pd.read_csv(O.E / "indices.csv")
     nonseed = ind_main[~ind_main.input.isin(SEEDS)]
     cnt = {m: [int(((nonseed.output == o) & (nonseed.metric == m) & (nonseed.influential == True)).sum()) for o in ex.OUTPUTS]  # noqa: E712
-           for m in ["delta", "ot", "ST"]}
-    F["factInflDelta"], F["factInflOT"], F["factInflST"] = (span(min(cnt[m]), max(cnt[m])) for m in ["delta", "ot", "ST"])
-    diff = []
+           for m in METRICS}
+    F["factInflDelta"], F["factInflOT"], F["factInflST"], F["factInflSone"] = (span(min(cnt[m]), max(cnt[m]))
+                                                                            for m in ["delta", "ot", "ST", "S1"])
+    ccnt = {m: [] for m in METRICS}
     for lab, key, d in O.companions:
         ind_ = pd.read_csv(d / "indices.csv")
         for o in [o for o in cp.OUTPUTS if o in set(ind_.output)]:
-            a = set(ind_[(ind_.output == o) & (ind_.metric == "ST") & (ind_.influential == True)].input)  # noqa: E712
-            b = set(ind_[(ind_.output == o) & (ind_.metric == "delta") & (ind_.influential == True)].input)  # noqa: E712
-            if a != b:
-                diff.append((key, o))
-    if diff:
-        by_run = {}
-        for k, o in diff:
-            by_run.setdefault(k, []).append(o)
-        F["factCompFlags"] = ("the two families flag the same inputs except for "
-                              + and_list(f"{and_list(os_)} in {RUN_PHRASE[k]}" for k, os_ in by_run.items()))
+            for m in METRICS:
+                ccnt[m].append(int(((ind_.output == o) & (ind_.metric == m) & (ind_.influential == True)).sum()))  # noqa: E712
+    if all(ccnt.values()):
+        F["factCompFlags"] = (rf"$\delta$ declares {span(min(ccnt['delta']), max(ccnt['delta']))} inputs influential for each output, "
+                              f"the optimal-transport index {span(min(ccnt['ot']), max(ccnt['ot']))}, "
+                              rf"$S_1$ {span(min(ccnt['S1']), max(ccnt['S1']))} and $S_T$ {span(min(ccnt['ST']), max(ccnt['ST']))}")
     else:
-        F["factCompFlags"] = "the two families flag the same inputs for every output"
+        F["factCompFlags"] = "no output was screened"
     F["factDummyOTMain"] = f"{max(v['ot'] for v in main.values()):.3f}"
     F["factDummyOTComp"] = f"{max(v['ot'] for v in comp.values()):.3f}" if comp else "--"
     # the countries named in the figure of ranks
@@ -1352,6 +1354,8 @@ def data_facts(O):
       otpart:OUTPUT:INPUT:{loc,scale,shape}                        parts of the OT index of the experiment
       shift:RUN:OUTPUT:INPUT:LEVEL                                 conditional means (levels numbered from 1; X3, C3: first, last)
       lmean:RUN:OUTPUT:INPUT:LEVEL                                 mean of the output at the level (overall mean plus shift)
+      s1sum:RUN:OUTPUT, stsum:RUN:OUTPUT, inter:RUN:OUTPUT         sums of the first-order and total-order indices, and one
+                                                                   minus the first, the share of the variance due to interactions
       agree:RUN:OUTPUT:{S1-ST,S1-delta,S1-ot,ST-delta,ST-ot,delta-ot}
       whr:{se,spacing}:{min,median,max}, whr:gap12, whr:score:ISO3     the published scores (public)"""
     D = {}
@@ -1441,6 +1445,11 @@ def data_facts(O):
             b = f"idx:{k}:{r['output']}:{r['metric']}:{_code(r['input'])}"
             D.update({b: f(float(r["index"]), 2), b + ":3": f(float(r["index"]), 3), b + ":lo": f(float(r["lo"]), 2),
                       b + ":hi": f(float(r["hi"]), 2)})
+        ix = pd.read_csv(d / "indices.csv")
+        for o in ix.output.unique():
+            s1 = float(ix[(ix.output == o) & (ix.metric == "S1")]["index"].sum())
+            st = float(ix[(ix.output == o) & (ix.metric == "ST")]["index"].sum())
+            D.update({f"s1sum:{k}:{o}": fz(s1, 2), f"stsum:{k}:{o}": fz(st, 2), f"inter:{k}:{o}": fz(1 - s1, 2)})
         sh = pd.read_csv(d / "shifts.csv")
         sh["class"] = sh["class"].astype(str)
         um = pd.read_csv(d / "uncertainty.csv").set_index("output")
