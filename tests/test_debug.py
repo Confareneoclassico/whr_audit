@@ -84,3 +84,42 @@ def test_indices_recomputed_from_a_small_run(tmp_path):
     assert set(c["M code"]) == {3} and set(c["M protocol"]) == {4}
     v = ic.variance_check(tmp_path, cal, m=5, R=20)
     assert len(v) == 10 * 14 * 2
+
+
+def test_second_companion_agrees_with_the_pipeline():
+    """The second implementation of the companion experiment on a synthetic
+    ESS-like frame with two modes and three rounds."""
+    import synthetic
+    from whraudit import whr
+    cc = _load("companion_check")
+    current = whr.current()
+    countries = list(current.iso3[:12])
+    f = synthetic.frame(countries, rounds=(9, 10, 11), n=800, seed=4, mu={c: 8 - 0.35 * i for i, c in enumerate(countries)},
+                        dataset="ESS", modes=("f2f", "sc"), mode_p={c: (0.6, 0.4) for c in countries})
+    t, n = cc.compare(f, "ESS", runs=24, seed=2)
+    assert n == 12
+    assert t["scores"].max() < 1e-12 and t["YC1"].max() < 1e-12
+    assert t[["YC2", "YC3", "YC4"]].to_numpy().max() == 0
+
+
+def test_hypotheses_recomputed_on_synthetic_data():
+    """H1 and H2 on a synthetic GFS-like frame: the separate code gives the
+    same point estimates and, with its own bootstrap, bounds within Monte
+    Carlo error."""
+    import synthetic
+    from whraudit import calibration, hypotheses, pipeline, whr
+    hc = _load("hypotheses_check")
+    countries = list(whr.current().iso3[:15])
+    f = synthetic.frame(countries, rounds=(3,), n=700, seed=9)
+    q = pipeline.QUESTIONS
+    reps = calibration.country_replicates(f[f["round"] == 3], q, list(range(11)), R=400, label="test")
+    a = hypotheses.h1(reps, q.index("ladder"), q.index("lifesat"), np.arange(11.0))
+    b = hypotheses.h2(reps, q.index("ladder"), np.arange(11.0))
+    mine1, mine2 = hc.h1_h2(f, R=400, seed=5)
+    assert mine1["countries"] == a["countries"]
+    assert np.allclose(mine1["point"], a["point"], atol=1e-12)
+    assert np.all(np.abs(mine1["hi"] - a["hi"]) < 0.1)
+    assert mine2["order"] == b["order"]
+    for p, r in zip(mine2["pairs"], b["pairs"], strict=True):
+        assert abs(p["max_ab"] - r["max_ab"]) < 1e-12 and abs(p["max_ba"] - r["max_ba"]) < 1e-12
+        assert abs(p["lo_ab"] - r["lo_ab"]) < 0.05 and abs(p["lo_ba"] - r["lo_ba"]) < 0.05
