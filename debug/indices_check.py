@@ -35,15 +35,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import numpy as np
+import pandas as pd
 
 FAMILIES_GD = ["delta", "ot", "loc", "scale", "shape"]
 
 
 def cube_root_floor(n):
     """The largest integer m with m^3 <= n, without floating-point error."""
-    m = int(round(n ** (1 / 3)))
+    m = round(n ** (1 / 3))
     while m ** 3 > n:
         m -= 1
     while (m + 1) ** 3 <= n:
@@ -142,7 +142,9 @@ def _confirmatory_points(out, n=None):
     """The points of A then B of the confirmatory design (the first n base
     points, all if None) and the outputs on them."""
     from scipy.stats import qmc
-    from whraudit import experiment as ex, pipeline
+
+    from whraudit import experiment as ex
+    from whraudit import pipeline
     E = Path(out) / "experiment"
     N = int(json.loads((E / "run.json").read_text())["N"])
     k = len(ex.INPUTS)
@@ -202,7 +204,9 @@ def class_count_effect(out, ms=(11, 14)):
 def variance_check(out, calibration, m=12, seed=20261219, R=500):
     from SALib.analyze.sobol import first_order, total_order
     from SALib.sample import sobol as salib_sobol
-    from whraudit import experiment as ex, pipeline
+
+    from whraudit import experiment as ex
+    from whraudit import pipeline
     names = [n for n, _, _ in ex.INPUTS]
     k, N = len(names), 2 ** m
     problem = {"num_vars": k, "names": names, "bounds": [[0.0, 1.0]] * k}
@@ -217,7 +221,7 @@ def variance_check(out, calibration, m=12, seed=20261219, R=500):
         y = np.asarray(Y[o], float).reshape(N, k + 2, -1)
         A, AB, B = y[:, 0], y[:, 1:k + 1], y[:, k + 1]
 
-        def agg(idx):
+        def agg(idx, A=A, AB=AB, B=B):
             var = np.var(np.r_[A[idx], B[idx]], axis=0)
             if var.sum() <= 0:
                 return np.full(k, np.nan), np.full(k, np.nan)

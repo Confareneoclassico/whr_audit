@@ -90,6 +90,7 @@ def test_second_companion_agrees_with_the_pipeline():
     """The second implementation of the companion experiment on a synthetic
     ESS-like frame with two modes and three rounds."""
     import synthetic
+
     from whraudit import whr
     cc = _load("companion_check")
     current = whr.current()
@@ -107,6 +108,7 @@ def test_hypotheses_recomputed_on_synthetic_data():
     same point estimates and, with its own bootstrap, bounds within Monte
     Carlo error."""
     import synthetic
+
     from whraudit import calibration, hypotheses, pipeline, whr
     hc = _load("hypotheses_check")
     countries = list(whr.current().iso3[:15])

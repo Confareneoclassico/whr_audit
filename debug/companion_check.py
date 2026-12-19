@@ -26,11 +26,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from scipy.stats import kendalltau  # noqa: E402
+import numpy as np
+import pandas as pd
+from scipy.stats import kendalltau
 
-from whraudit.experiment import level  # noqa: E402
+from whraudit.experiment import level
 
 MODE_ORDER = ["f2f", "tel", "web", "video", "sc"]
 
@@ -68,7 +68,7 @@ class Second:
         # weightings, each normalised to mean 1 within sample, round and country
         w = {0: f.weight.to_numpy(float).copy(), 1: np.ones(len(f)), 2: f.weight.to_numpy(float).copy()}
         out = {0: np.empty(len(f)), 1: np.ones(len(f)), 2: np.empty(len(f))}
-        for _, idx in f.groupby(["sample", "round", "iso3"]).indices.items():
+        for idx in f.groupby(["sample", "round", "iso3"]).indices.values():
             x = w[0][idx]
             out[0][idx] = x / x.mean()
             capped = np.clip(x, np.percentile(x, 1), np.percentile(x, 99))

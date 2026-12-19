@@ -29,12 +29,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))                    # python3 -I leaves the repository out
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from scipy import stats  # noqa: E402
+import numpy as np
+import pandas as pd
+from scipy import stats
 
-from whraudit.experiment import (S_GMODE, S_GREGION, S_MODEBETA, S_OFFSET, S_SAMPLING,  # noqa: E402
-                                 S_Z, level, normals, seed)
+from whraudit.experiment import (
+    S_GMODE,
+    S_GREGION,
+    S_MODEBETA,
+    S_OFFSET,
+    S_SAMPLING,
+    S_Z,
+    level,
+    normals,
+    seed,
+)
 
 FACTORS = ["gdp", "ss", "hle", "free", "gen", "corr"]
 # WHR 2026 Statistical Appendix, Table 20 (shares of the average country's explained excess over Dystopia)
@@ -131,7 +140,7 @@ class Data:
         # mean of the logs over 2023-2025) and the WHR team's $4,100; published 4.49 (Statistical Appendix)
         ser = {}
         for code in ["PPPPC", "NGDP_RPCH", "LP"]:
-            j = json.load(open(ROOT / "data" / "raw" / "imf" / f"{code}_VEN.json"))
+            j = json.loads((ROOT / "data" / "raw" / "imf" / f"{code}_VEN.json").read_text())
             ser[code] = {int(y): float(v) for y, v in j["values"][code]["VEN"].items()}
         gdp = ser["PPPPC"][2021] * ser["LP"][2021]
         logs = []
@@ -293,7 +302,8 @@ def run(D, X):
 
 # ------------------------------------------------------------- the comparison
 def compare(calibration, points=2000, seed_=1, matrix=None):
-    from whraudit import experiment as ex, pipeline
+    from whraudit import experiment as ex
+    from whraudit import pipeline
     D = Data(calibration)
     if matrix is not None:
         X = np.load(matrix)[:points]

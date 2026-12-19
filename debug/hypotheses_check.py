@@ -24,6 +24,7 @@ indices of Y1 (exactly). H3 is rechecked in R (metafor).
     python3 -I debug/hypotheses_check.py --out <output folder> [--gfs <GFS file>] [--seeds 3]
 """
 import argparse
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -31,9 +32,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from scipy.stats import kendalltau, spearmanr  # noqa: E402
+import numpy as np
+import pandas as pd
+from scipy.stats import kendalltau, spearmanr
 
 LEVEL = 0.99
 LO, HI = 100 * (1 - LEVEL) / 2, 100 * (1 + LEVEL) / 2
@@ -64,7 +65,7 @@ def psu_strata(stratum, psu):
     key = np.char.add(np.char.add(s.astype(str), "|"), p.astype(str))
     psus, psu_of = np.unique(key, return_inverse=True)
     st_of_psu = np.array([k.split("|", 1)[0] for k in psus])
-    names, st_idx = np.unique(st_of_psu, return_inverse=True)
+    _, st_idx = np.unique(st_of_psu, return_inverse=True)
     size = np.bincount(st_idx)
     st_idx = np.where(size[st_idx] == 1, -1, st_idx)            # single-PSU strata pooled
     return psu_of, st_idx
@@ -114,7 +115,7 @@ def h1_h2(frame, R=2000, seed=1, min_answers=300):
           "hi": np.percentile(reps[1:], HI, axis=0)}
     order = sorted(ok, key=lambda c: -mean[c][0, 0])
     pairs = []
-    for a, b in zip(order[:-1], order[1:], strict=True):
+    for a, b in itertools.pairwise(order):
         Fa, Fb = np.cumsum(dist[a][:, 0], axis=1)[:, :10], np.cumsum(dist[b][:, 0], axis=1)[:, :10]
         dab, dba = (Fa - Fb).max(axis=1), (Fb - Fa).max(axis=1)
         pairs.append({"pair": [a, b], "max_ab": dab[0], "max_ba": dba[0], "lo_ab": np.percentile(dab[1:], LO),
