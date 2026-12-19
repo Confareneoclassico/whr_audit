@@ -40,6 +40,10 @@ Step `23` counts the Huber fits of X11 that reach their iteration limit, which t
     python3 -I scripts/31_companion_convergence_table.py --dataset GFS --gfs <csv> --out <out>
     python3 -I scripts/50_results.py --out <out> --paper <folder> --text <folder> --compile
 
+A track-changes version between two builds of the paper (facts expanded, so that changed numbers are marked; figures are not compared) needs latexdiff:
+
+    python3 -I scripts/51_track_changes.py --old <build> --new <build> --dest <folder>
+
 Each run logged, at every N, only the largest value of each convergence statistic. Two more reporting steps replay the runs step for step from the same inputs, check that they reproduce them (except at the sample sizes whose statistics the exact number of classes changed, `DEVIATIONS.md`), and keep every index with its interval and the four statistics of every output and metric at every N (`22` for the main experiment, `32` once for each companion run, with the dataset's arguments):
 
     python3 -I scripts/22_convergence_history.py --out <out> --workers 3

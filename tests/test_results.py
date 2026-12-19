@@ -5,6 +5,8 @@ are defined, and the paper compiles. The convergence
 scripts 21 and 31 run first, since the document reads the indices at N/2 that
 they save; their saved indices must reproduce the change criterion. No
 estimate from real survey data is made."""
+import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -13,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-
 import synthetic
+
 from whraudit import microdata, pipeline, results, whr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,6 +131,20 @@ def test_results_document(tmp_path):
         assert "Undefined control sequence" not in log and "There were undefined references" not in log
         assert "Stand-in discussion" in subprocess.run(["pdftotext", str(paper / "manuscript.pdf"), "-"], capture_output=True,
                                                        text=True).stdout
+    if shutil.which("latexmk") and shutil.which("latexdiff"):
+        # track changes against a copy with one fact and one word changed (scripts/51_track_changes.py)
+        new = tmp_path / "paper_new"
+        shutil.copytree(paper, new)
+        facts = (new / "facts.tex").read_text()
+        m = re.search(r"\\newcommand\{\\factM\}\{(\d+)\}", facts)
+        (new / "facts.tex").write_text(facts.replace(m.group(0), m.group(0).replace(m.group(1), str(int(m.group(1)) + 1))))
+        (new / "text" / "results.tex").write_text((new / "text" / "results.tex").read_text() + "\nAn added sentence.\n")
+        spec = importlib.util.spec_from_file_location("tc", ROOT / "scripts" / "51_track_changes.py")
+        tc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tc)
+        pdf = tc.track_changes(paper, new, tmp_path / "diff")
+        diff = (tmp_path / "diff" / "manuscript_diff.tex").read_text()
+        assert pdf.stat().st_size > 0 and f"\\DIFadd{{{int(m.group(1)) + 1}}}" in diff and "added sentence" in diff
 
 
 def test_text_parts_must_be_known(tmp_path):
