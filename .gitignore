@@ -19,9 +19,11 @@ prereg/*.blg
 prereg/*.toc
 prereg/*.pdf
 
-# the paper is written with results from GFS wave 3: only its template and references are tracked
+# the paper is written with results from GFS wave 3: only its templates and references are tracked
 paper/*
+!paper/preamble.tex
 !paper/manuscript.tex
+!paper/supplement.tex
 !paper/references.bib
 
 # system

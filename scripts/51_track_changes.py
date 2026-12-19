@@ -1,12 +1,16 @@
-"""Track-changes version of the paper between two builds, each a folder
-written by scripts/50_results.py (manuscript.tex with its text parts, tables,
-facts and figures). Each build is flattened into one file: the tables and
-text parts are inlined and every fact (\\fact{key} and the \\fact... macros of
-facts.tex) is replaced by its value, so that latexdiff marks changed numbers
-as well as changed words. A figure whose file changed (metadata aside) is shown
+"""Track-changes versions of the paper and of its Supplementary Material
+between two builds, each a folder written by scripts/50_results.py
+(manuscript.tex and supplement.tex with their preamble, text parts, tables,
+facts and figures). Each document of each build is flattened into one file:
+the preamble, tables and text parts are inlined and every fact (\\fact{key}
+and the \\fact... macros of facts.tex) is replaced by its value, so that
+latexdiff marks changed numbers as well as changed words. A build made while
+manuscript.tex still held the Supplementary Material is split where the
+supplement starts. A figure whose file changed (metadata aside) is shown
 twice, the old one crossed out at half size above the new one, as latexdiff's
---graphics-markup=both does. The difference is compiled in a copy of the new
-build.
+--graphics-markup=both does. The differences, manuscript_diff.pdf and
+supplement_diff.pdf, are compiled in a copy of the new build, whose labels
+resolve each document's references to the other.
   python3 -I scripts/51_track_changes.py --old <build> --new <build> --dest <folder> [--latexdiff <script>]
 """
 import argparse
@@ -15,6 +19,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+DOCUMENTS = ["manuscript", "supplement"]     # the paper and its Supplementary Material
 
 
 def braced(s, i):
@@ -92,9 +98,19 @@ def flatten(build, text):
 
 
 def flat_build(build):
+    """{document: flattened text} of a build, for the documents it has. A build
+    whose manuscript.tex still held the Supplementary Material, after the line
+    \\supplementstart, is split there, the supplement keeping the preamble."""
     build = Path(build)
     keys, macros = parse_facts((build / "facts.tex").read_text())
-    return expand(flatten(build, (build / "manuscript.tex").read_text()), keys, macros)
+    docs = {d: expand(flatten(build, (build / f"{d}.tex").read_text()), keys, macros)
+            for d in DOCUMENTS if (build / f"{d}.tex").exists()}
+    m = None if "supplement" in docs else re.search(r"^\\supplementstart[ \t]*$", docs["manuscript"], re.M)
+    if m:                                                       # a build from before the split
+        t = docs["manuscript"]
+        docs = {"manuscript": t[:m.start()].rstrip() + "\n\n\\end{document}\n",
+                "supplement": t[:t.index("\\begin{document}")] + "\\begin{document}\n" + t[m.start():]}
+    return docs
 
 
 def _content(pdf):
@@ -108,37 +124,43 @@ def changed_figures(old, new):
 
 
 def track_changes(old, new, dest, latexdiff="latexdiff", compile_=True):
+    """<document>_diff.tex for each document of the new build, compiled unless
+    compile_ is false; returns the PDF files (or the .tex files)."""
     old, new, dest = Path(old), Path(new), Path(dest)
     if dest.exists():
         shutil.rmtree(dest)
-    def ignore(folder, names):                                  # the build's own outputs, not its figures
+    def ignore(folder, names):        # the build's own outputs but its .aux files, which hold the labels; not its figures
         if Path(folder) != new:
             return []
-        return [n for n in names if n.endswith((".aux", ".log", ".out", ".fls", ".fdb_latexmk", ".bbl", ".blg",
-                                                ".pdf", ".synctex.gz"))]
+        return [n for n in names if n.endswith((".log", ".out", ".fls", ".fdb_latexmk", ".bbl", ".blg", ".pdf",
+                                                ".synctex.gz"))]
     shutil.copytree(new, dest, ignore=ignore)
-    old_text = flat_build(old)
+    olds, news = flat_build(old), flat_build(new)
     redrawn = changed_figures(old, new)
     if redrawn:
         (dest / "figures_old").mkdir()
     for name in redrawn:                                       # the old figure under its own path, so that both show
         shutil.copy(old / "figures" / name, dest / "figures_old" / name)
-        stem = re.escape(Path(name).stem)
-        old_text = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?\{)figures/(" + stem + r")((?:\.pdf|\.png)?)\}",
-                          r"\1figures_old/\2\3}", old_text)
-    (dest / "old.tex").write_text(old_text)
-    (dest / "new.tex").write_text(flat_build(new))
     (dest / "redrawn_figures.txt").write_text("\n".join(redrawn) + ("\n" if redrawn else ""))
-    cmd = (["perl", latexdiff] if Path(latexdiff).exists() else [latexdiff]) + [
-        "--encoding=utf8", "--math-markup=whole", "--disable-citation-markup", "--graphics-markup=both",
-        "old.tex", "new.tex"]
-    r = subprocess.run(cmd, cwd=dest, capture_output=True, text=True, check=True)
-    (dest / "manuscript_diff.tex").write_text(r.stdout)
-    if compile_:
-        subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "manuscript_diff.tex"], cwd=dest,
-                       capture_output=True, text=True, check=True)
-        return dest / "manuscript_diff.pdf"
-    return dest / "manuscript_diff.tex"
+    made = []
+    for doc in [d for d in DOCUMENTS if d in news and d in olds]:
+        old_text = olds[doc]
+        for name in redrawn:
+            stem = re.escape(Path(name).stem)
+            old_text = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?\{)figures/(" + stem + r")((?:\.pdf|\.png)?)\}",
+                              r"\1figures_old/\2\3}", old_text)
+        (dest / f"old_{doc}.tex").write_text(old_text)
+        (dest / f"new_{doc}.tex").write_text(news[doc])
+        cmd = (["perl", latexdiff] if Path(latexdiff).exists() else [latexdiff]) + [
+            "--encoding=utf8", "--math-markup=whole", "--disable-citation-markup", "--graphics-markup=both",
+            f"old_{doc}.tex", f"new_{doc}.tex"]
+        r = subprocess.run(cmd, cwd=dest, capture_output=True, text=True, check=True)
+        (dest / f"{doc}_diff.tex").write_text(r.stdout)
+        if compile_:
+            subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", f"{doc}_diff.tex"], cwd=dest,
+                           capture_output=True, text=True, check=True)
+        made.append(dest / f"{doc}_diff.{'pdf' if compile_ else 'tex'}")
+    return made
 
 
 if __name__ == "__main__":
@@ -148,5 +170,6 @@ if __name__ == "__main__":
     p.add_argument("--dest", required=True, type=Path)
     p.add_argument("--latexdiff", default="latexdiff", help="latexdiff, or the path of its (self-contained) script")
     a = p.parse_args()
-    print(track_changes(a.old, a.new, a.dest, a.latexdiff))
+    for f in track_changes(a.old, a.new, a.dest, a.latexdiff):
+        print(f)
     sys.exit(0)

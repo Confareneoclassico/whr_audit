@@ -4,19 +4,23 @@ read from the output folder of the confirmatory analysis (protocol, Sections
 
 Reporting only: nothing is estimated here. Every number comes from the files
 that the steps wrote. The numbers quoted in the text are written to facts.tex
-as LaTeX macros, so that the template paper/manuscript.tex of the repository
-holds no result. The text that states findings (abstract, Results,
-Discussion, Conclusions) is kept with the results on the author's computer
-and copied into the paper folder, under text/, when write() is given it.
+as LaTeX macros, so that the templates of the repository hold no result: the
+paper (paper/manuscript.tex) and its Supplementary Material
+(paper/supplement.tex), two documents with a shared preamble
+(paper/preamble.tex) that cite each other's sections, tables and figures. The
+text that states findings (abstract, Results, Discussion, Conclusions) is kept
+with the results on the author's computer and copied into the paper folder,
+under text/, when write() is given it.
 
 write(out, paper, beyond, text) writes paper/tables/*.tex,
-paper/figures/*.pdf, paper/facts.tex, copies of the template and of its
-references, and paper/text/*.tex.
+paper/figures/*.pdf, paper/facts.tex, copies of the templates and of their
+references, and paper/text/*.tex; compile_paper(paper) compiles both documents.
 """
 import datetime
 import json
 import re
 import shutil
+import subprocess
 from math import comb
 from pathlib import Path
 
@@ -26,8 +30,10 @@ import pandas as pd
 from . import companion as cp, experiment as ex, hypotheses, pipeline, sensitivity as sa, whr
 from .sensitivity import CRITERIA
 
-# the template of the paper, with its Supplementary Material, and its references
-MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f for f in ("manuscript.tex", "references.bib")]
+# the templates of the paper and of its Supplementary Material, their shared preamble and their references
+DOCUMENTS = ["manuscript", "supplement"]
+MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f
+              for f in ("preamble.tex", *(d + ".tex" for d in DOCUMENTS), "references.bib")]
 # the parts of the text that state findings, kept apart from the template
 TEXT_PARTS = ["abstract", "results", "discussion", "conclusions"]
 
@@ -1849,11 +1855,24 @@ def copy_text(text, paper):
     return [p.stem for p in parts]
 
 
+def compile_paper(paper, latexmk="latexmk"):
+    """Compile the paper and its Supplementary Material in the paper folder.
+    Each reads the labels of the other from its .aux file (xr-hyper), so the
+    supplement is compiled first, whose own labels do not depend on the paper,
+    then the paper, then the supplement again with the paper's labels. Returns
+    the two PDF files."""
+    P = Path(paper)
+    for doc, force in [("supplement", False), ("manuscript", False), ("supplement", True), ("manuscript", True)]:
+        subprocess.run([latexmk, "-pdf", "-interaction=nonstopmode", "-halt-on-error", *(["-g"] if force else []),
+                        f"{doc}.tex"], cwd=P, check=True, stdout=subprocess.DEVNULL)
+    return [P / f"{d}.pdf" for d in DOCUMENTS]
+
+
 def placement(paper):
-    """The generated tables and figures that the template and the text of the
+    """The generated tables and figures that the templates and the text of the
     paper folder do not read, and those they read more than once."""
     P = Path(paper)
-    src = (P / "manuscript.tex").read_text() + "".join(p.read_text() for p in sorted((P / "text").glob("*.tex")))
+    src = "".join((P / f"{d}.tex").read_text() for d in DOCUMENTS) + "".join(p.read_text() for p in sorted((P / "text").glob("*.tex")))
     src = "\n".join(re.sub(r"(?<!\\)%.*", "", line) for line in src.splitlines())     # comments do not count
     used = re.findall(r"\\input\{tables/(\w+)\}", src) + re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{figures/(\w+)\.pdf\}", src)
     made = {p.stem for p in (P / "tables").glob("*.tex")} | {p.stem for p in (P / "figures").glob("*.pdf")}

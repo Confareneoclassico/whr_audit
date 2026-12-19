@@ -1,0 +1,38 @@
+% Preamble shared by the paper (manuscript.tex) and its Supplementary Material
+% (supplement.tex). The two are compiled apart and cite each other's sections,
+% tables and figures through the package xr-hyper, loaded before hyperref:
+% each names the other with \externaldocument[][nocite] after \input{preamble},
+% which takes its labels but not its citations, so that each document keeps its
+% own references. scripts/50_results.py compiles them in turn.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs,longtable,array,tabularx,graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{caption}
+\usepackage[section]{placeins}
+\usepackage{setspace}
+\usepackage{lineno}
+\captionsetup{font=small}
+\captionsetup[table]{position=top,skip=4pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\emergencystretch}{3em}
+\onehalfspacing
+\input{facts}
+\newcommand{\todo}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #1}}\par}
+% a part of the text that states findings, if the paper folder has it
+\newcommand{\textpart}[2]{\IfFileExists{text/#1.tex}{\input{text/#1}}{\todo{#2}}}
+% the Supplementary Material: its own numbering of sections, tables, figures and equations
+\newcommand{\supplementstart}{%
+  \clearpage
+  \setcounter{section}{0}\setcounter{table}{0}\setcounter{figure}{0}\setcounter{equation}{0}%
+  \renewcommand{\thesection}{S\arabic{section}}\renewcommand{\theHsection}{S\arabic{section}}%
+  \renewcommand{\thetable}{S\arabic{table}}\renewcommand{\theHtable}{S\arabic{table}}%
+  \renewcommand{\thefigure}{S\arabic{figure}}\renewcommand{\theHfigure}{S\arabic{figure}}%
+  \renewcommand{\theequation}{S\arabic{equation}}\renewcommand{\theHequation}{S\arabic{equation}}%
+  \singlespacing}

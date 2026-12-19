@@ -1,7 +1,8 @@
 """The paper (scripts/50_results.py) on the outputs of a synthetic run at a
 tiny sample size, with a stand-in for the text that states findings: every
 table and figure is written and placed once, the numbers quoted in the text
-are defined, and the paper compiles. The convergence
+are defined, and the paper and its Supplementary Material compile as two
+documents that resolve each other's references. The convergence
 scripts 21 and 31 run first, since the document reads the indices at N/2 that
 they save; their saved indices must reproduce the change criterion. No
 estimate from real survey data is made."""
@@ -122,15 +123,25 @@ def test_results_document(tmp_path):
                                                                    "fig_conv_delta", "fig_conv_ot", "fig_conv_YC1",
                                                                    "fig_conv_YC4", "fig_beyond"}
     facts = (paper / "facts.tex").read_text()
-    template = (paper / "manuscript.tex").read_text()
+    template = "".join((paper / f).read_text() for f in ["preamble.tex", "manuscript.tex", "supplement.tex"])
     used = set(__import__("re").findall(r"\\(fact[A-Za-z]+)", template))
     assert used and all(rf"\newcommand{{\{u}}}" in facts for u in used)
+    assert r"\supplementstart" not in (paper / "manuscript.tex").read_text()
     if shutil.which("latexmk"):
-        assert (paper / "manuscript.pdf").stat().st_size > 0
-        log = (paper / "manuscript.log").read_text(errors="ignore")
-        assert "Undefined control sequence" not in log and "There were undefined references" not in log
-        assert "Stand-in discussion" in subprocess.run(["pdftotext", str(paper / "manuscript.pdf"), "-"], capture_output=True,
-                                                       text=True).stdout
+        pdf_text = {}
+        for doc in results.DOCUMENTS:
+            assert (paper / f"{doc}.pdf").stat().st_size > 0
+            log = (paper / f"{doc}.log").read_text(errors="ignore")
+            assert "Undefined control sequence" not in log and "There were undefined references" not in log, doc
+            assert "multiply defined" not in log, doc
+            pdf_text[doc] = subprocess.run(["pdftotext", str(paper / f"{doc}.pdf"), "-"], capture_output=True, text=True).stdout
+            assert "??" not in pdf_text[doc], doc
+        assert "Stand-in discussion" in pdf_text["manuscript"] and "Stand-in discussion" not in pdf_text["supplement"]
+        # each document cites the other: the paper the tables of the calibration in the supplement, the
+        # supplement the section of the paper on the calibration; each has its own references
+        assert re.search(r"Tables\s+S1\s+and\s+S2", pdf_text["manuscript"])
+        assert re.search(r"Section\s+3\.\d", pdf_text["supplement"])
+        assert all("References" in t for t in pdf_text.values())
     if shutil.which("latexmk") and shutil.which("latexdiff"):
         # track changes against a copy with one fact and one word changed (scripts/51_track_changes.py)
         new = tmp_path / "paper_new"
@@ -142,9 +153,24 @@ def test_results_document(tmp_path):
         spec = importlib.util.spec_from_file_location("tc", ROOT / "scripts" / "51_track_changes.py")
         tc = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(tc)
-        pdf = tc.track_changes(paper, new, tmp_path / "diff")
-        diff = (tmp_path / "diff" / "manuscript_diff.tex").read_text()
-        assert pdf.stat().st_size > 0 and f"\\DIFadd{{{int(m.group(1)) + 1}}}" in diff and "added sentence" in diff
+        pdfs = tc.track_changes(paper, new, tmp_path / "diff")
+        assert [p.name for p in pdfs] == ["manuscript_diff.pdf", "supplement_diff.pdf"]
+        assert all(p.stat().st_size > 0 for p in pdfs)
+        diff = {doc: (tmp_path / "diff" / f"{doc}_diff.tex").read_text() for doc in results.DOCUMENTS}
+        assert "added sentence" in diff["manuscript"] and f"\\DIFadd{{{int(m.group(1)) + 1}}}" in diff["supplement"]
+        log = (tmp_path / "diff" / "manuscript_diff.log").read_text(errors="ignore")
+        assert "There were undefined references" not in log          # the supplement's labels resolve
+        # a build from before the split, whose manuscript.tex held the supplement, is split where it starts
+        old = tmp_path / "paper_old"
+        shutil.copytree(paper, old)
+        body = (old / "supplement.tex").read_text().split("\\begin{document}", 1)[1]
+        (old / "manuscript.tex").write_text((old / "manuscript.tex").read_text().replace(
+            "\\end{document}", body.replace("\\linenumbers\n", "", 1)))
+        (old / "supplement.tex").unlink()
+        parts = tc.flat_build(old)
+        assert sorted(parts) == ["manuscript", "supplement"]
+        assert "Stand-in discussion" in parts["manuscript"] and "Stand-in discussion" not in parts["supplement"]
+        assert parts["supplement"].count("\\begin{document}") == 1 and "\\usepackage{xr-hyper}" in parts["supplement"]
 
 
 def test_text_parts_must_be_known(tmp_path):

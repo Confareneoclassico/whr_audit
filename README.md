@@ -34,13 +34,13 @@ The steps read the restricted files where `DATA.md` places them and write to an 
     python3 -I scripts/40_hypotheses.py --out <out>
     python3 -I scripts/05_anchors.py --out <out>
 
-Step `23` counts the Huber fits of X11 that reach their iteration limit, which the protocol asks to report. The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Two reporting steps then save the statistics of convergence at the final N and the indices at N/2, recomputed on the same Sobol' points (`21` for the main experiment, `31` once for each companion run, with the dataset's arguments), and the last step writes the tables, figures and facts of the paper from the output folder and copies the template `paper/manuscript.tex`, which holds the paper and its Supplementary Material. The text that states findings (abstract, Results, Discussion, Conclusions) is kept with the results on the author's computer and passed with `--text`:
+Step `23` counts the Huber fits of X11 that reach their iteration limit, which the protocol asks to report. The exploratory pooled run of GFS waves 1-3 is `--dataset "GFS waves 1-3"`. Two reporting steps then save the statistics of convergence at the final N and the indices at N/2, recomputed on the same Sobol' points (`21` for the main experiment, `31` once for each companion run, with the dataset's arguments), and the last step writes the tables, figures and facts of the paper from the output folder and copies the templates `paper/manuscript.tex` (the paper) and `paper/supplement.tex` (its Supplementary Material, a separate document with its own references), with their shared `paper/preamble.tex`. The two documents cite each other's sections, tables and figures through the LaTeX package xr-hyper, so `--compile` builds them in turn (`manuscript.pdf`, `supplement.pdf`). The text that states findings (abstract, Results, Discussion, Conclusions) is kept with the results on the author's computer and passed with `--text`:
 
     python3 -I scripts/21_convergence_table.py --out <out>
     python3 -I scripts/31_companion_convergence_table.py --dataset GFS --gfs <csv> --out <out>
     python3 -I scripts/50_results.py --out <out> --paper <folder> --text <folder> --compile
 
-A track-changes version between two builds of the paper (facts expanded, so that changed numbers are marked; figures are not compared) needs latexdiff:
+A track-changes version of each document between two builds (facts expanded, so that changed numbers are marked; a redrawn figure is shown crossed out above the new one) needs latexdiff:
 
     python3 -I scripts/51_track_changes.py --old <build> --new <build> --dest <folder>
 
@@ -57,7 +57,7 @@ Given that folder, the Supplementary Material adds a section of its own on these
 
     python3 -I scripts/50_results.py --out <out> --beyond <folder> --text <folder> --paper <folder> --compile
 
-The paper folder and the text hold results from GFS wave 3, so they stay on the author's computer like the output folder, and only the template and its references are tracked. Variable names that differ from the defaults of `whraudit/microdata.py` are passed with `--names names.json`; any such change is recorded in `DEVIATIONS.md` before results are computed. Seeds are fixed in the code.
+The paper folder and the text hold results from GFS wave 3, so they stay on the author's computer like the output folder, and only the templates and their references are tracked. Variable names that differ from the defaults of `whraudit/microdata.py` are passed with `--names names.json`; any such change is recorded in `DEVIATIONS.md` before results are computed. Seeds are fixed in the code.
 
 ## Data that are not in this repository
 
