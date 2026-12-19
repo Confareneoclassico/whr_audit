@@ -810,7 +810,7 @@ def _cloud_panel(ax, t, dm, to_value, label, dummy, points=True):
     """One panel of conditional means drawn as a binned scatter plot: the runs
     (points, the output minus its overall mean against the input's value), the
     class means at the midpoints of the M equiprobable classes (line) and the
-    dummy's class means at the same positions (grey line). to_value maps the
+    dummy's class means at the same positions (dashed line). to_value maps the
     unit coordinate to the input's value. The vertical axis shows the central
     99% of the runs."""
     M = len(t)
@@ -823,7 +823,8 @@ def _cloud_panel(ax, t, dm, to_value, label, dummy, points=True):
         lo, hi = np.percentile(y, [0.5, 99.5])
         pad = 0.04 * (hi - lo if hi > lo else 1.0)
         ax.set_ylim(min(lo, t["shift"].min()) - pad, max(hi, t["shift"].max()) + pad)
-    ax.plot(to_value((dm.c.to_numpy() - 0.5) / len(dm)), dm["shift"], color="#A0A0A0", lw=0.9, label=dummy)
+    ax.plot(to_value((dm.c.to_numpy() - 0.5) / len(dm)), dm["shift"], color=PUB, lw=0.8, ls=(0, (3, 2)),
+            label=f"Class mean, {dummy}")
     ax.plot(mid, t["shift"], color=BAR, lw=1.3, label=f"Class mean, {label}")
 
 
@@ -840,8 +841,7 @@ def fig_shifts_main(O, P):
         ax.set_xticks([0, 0.5, 1])
         ax.margins(x=0.02)
     h, lab = axs.flat[0].get_legend_handles_labels()
-    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), not x.startswith("Class"),
-                                                               x.startswith("X14")))]
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), "X14" in x))]
     leg = fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
     for lh in leg.legend_handles:
         if hasattr(lh, "set_alpha") and lh.__class__.__name__ == "PathCollection":
@@ -871,8 +871,7 @@ def fig_shifts_companion(O, P):
             if j == 0:
                 ax.set_ylabel(f"{o} minus\nits overall mean")
     h, lab = axs[0, 0].get_legend_handles_labels()
-    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), not x.startswith("Class"),
-                                                               x.startswith("C7")))]
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), "C7" in x))]
     leg = fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
     for lh in leg.legend_handles:
         if lh.__class__.__name__ == "PathCollection":
