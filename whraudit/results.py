@@ -800,38 +800,55 @@ def _class_bands(O, key, d, name, outputs):
         ref = _shift_curve(sh, o, name)["shift"].to_numpy()
         if len(ref) != M or not np.allclose(t["shift"].to_numpy(), ref, rtol=0, atol=1e-9):
             raise ValueError(f"the class means of {o} over {name} do not reproduce shifts.csv in {d}")
+        t.attrs["u"] = np.concatenate([base[:, i], base[:, k + i]])     # the input's coordinate in each run
+        t.attrs["y"] = y - mu                                            # the output minus its overall mean
         out[o] = t
     return out
 
 
-def _band_panel(ax, t, dm, label, dummy):
-    """One panel of conditional means: the band of the 5th to 95th percentiles
-    in each class (none for a 0-1 output), the class means and the dummy's."""
+def _cloud_panel(ax, t, dm, to_value, label, dummy, points=True):
+    """One panel of conditional means drawn as a binned scatter plot: the runs
+    (points, the output minus its overall mean against the input's value), the
+    class means at the midpoints of the M equiprobable classes (line) and the
+    dummy's class means at the same positions (grey line). to_value maps the
+    unit coordinate to the input's value. The vertical axis shows the central
+    99% of the runs."""
+    M = len(t)
+    mid = to_value((t.c.to_numpy() - 0.5) / M)
     ax.axhline(0, color="#9A9A9A", lw=0.6)
-    if t[["lo", "hi"]].notna().all().all():
-        ax.fill_between(t.c, t.lo, t.hi, color=BAR, alpha=0.2, lw=0, label="5th to 95th percentile in the class")
-    ax.plot(dm.c, dm["shift"], color="#A0A0A0", lw=0.9, label=dummy)
-    ax.plot(t.c, t["shift"], color=BAR, lw=1.2, label=f"Class mean, {label}")
+    if points:
+        y = t.attrs["y"]
+        ax.scatter(to_value(t.attrs["u"]), y, s=0.4, color=GREY, alpha=0.05, lw=0, rasterized=True,
+                   label="Runs of matrices A and B")
+        lo, hi = np.percentile(y, [0.5, 99.5])
+        pad = 0.04 * (hi - lo if hi > lo else 1.0)
+        ax.set_ylim(min(lo, t["shift"].min()) - pad, max(hi, t["shift"].max()) + pad)
+    ax.plot(to_value((dm.c.to_numpy() - 0.5) / len(dm)), dm["shift"], color="#A0A0A0", lw=0.9, label=dummy)
+    ax.plot(mid, t["shift"], color=BAR, lw=1.3, label=f"Class mean, {label}")
 
 
 def fig_shifts_main(O, P):
     plt = _style()
     sh = pd.read_csv(O.E / "shifts.csv")
     bands = _class_bands(O, "main", O.E, "X3 position of tau", ex.OUTPUTS)
-    fig, axs = plt.subplots(2, 5, figsize=(W, 3.8), sharex=True, layout="constrained")
+    fig, axs = plt.subplots(2, 5, figsize=(W, 3.9), sharex=True, layout="constrained")
     for ax, o in zip(axs.flat, ex.OUTPUTS):
-        t = bands[o].copy()
-        if o in INDICATORS:                           # a band of a 0-1 output spans 0 to 1 and says nothing
-            t[["lo", "hi"]] = np.nan
-        _band_panel(ax, t, _shift_curve(sh, o, "X14 dummy"), r"X3 position of $\tau$", "X14 dummy")
+        # the runs of a 0-1 output lie at 0 and 1 and say nothing: its class means are shares
+        _cloud_panel(ax, bands[o], _shift_curve(sh, o, "X14 dummy"), lambda u: u, r"X3 position of $\tau$",
+                     "X14 dummy", points=o not in INDICATORS)
         ax.set_title(o)
-        M = int(t.c.max())
-        ax.set_xticks([1, round(M / 2), M])
-        ax.margins(x=0.04)
+        ax.set_xticks([0, 0.5, 1])
+        ax.margins(x=0.02)
     h, lab = axs.flat[0].get_legend_handles_labels()
-    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Class"), x.startswith("X14")))]
-    fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
-    fig.supxlabel("Class of X3, from the lower to the upper end of the interval of $\\tau$", fontsize=STYLE["axes.labelsize"])
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), not x.startswith("Class"),
+                                                               x.startswith("X14")))]
+    leg = fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
+    for lh in leg.legend_handles:
+        if hasattr(lh, "set_alpha") and lh.__class__.__name__ == "PathCollection":
+            lh.set_alpha(0.6)
+            lh.set_sizes([6])
+    fig.supxlabel("X3, position of $\\tau$ within the 95% interval of its calibration (0 lower end, 1 upper end)",
+                  fontsize=STYLE["axes.labelsize"])
     fig.supylabel("Output minus its overall mean", fontsize=STYLE["axes.labelsize"])
     _save(fig, P, "fig_shifts_main.pdf", plt)
 
@@ -839,25 +856,29 @@ def fig_shifts_main(O, P):
 def fig_shifts_companion(O, P):
     plt = _style()
     comps = O.companions
-    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.6), sharex=True, squeeze=False, layout="constrained")
+    fig, axs = plt.subplots(2, len(comps), figsize=(W, 3.7), sharex=True, squeeze=False, layout="constrained")
     for j, (lab, key, d) in enumerate(comps):
         sh = pd.read_csv(d / "shifts.csv")
         bands = _class_bands(O, key, d, "C3 transformation", ["YC1", "YC4"])
         for i, o in enumerate(["YC1", "YC4"]):
             ax = axs[i, j]
-            t = bands[o]
-            _band_panel(ax, t, _shift_curve(sh, o, "C7 dummy"), "C3 transformation", "C7 dummy")
-            M = int(t.c.max())
-            ax.set_xticks([1, round(M / 2), M])
-            ax.margins(x=0.04)
+            _cloud_panel(ax, bands[o], _shift_curve(sh, o, "C7 dummy"), lambda u: -3.0 + 6.0 * u,
+                         "C3 transformation", "C7 dummy")
+            ax.set_xticks([-3, 0, 3])
+            ax.margins(x=0.02)
             if i == 0:
                 ax.set_title(lab.replace("--", "\u2013"))
             if j == 0:
                 ax.set_ylabel(f"{o} minus\nits overall mean")
     h, lab = axs[0, 0].get_legend_handles_labels()
-    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Class"), x.startswith("C7")))]
-    fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
-    fig.supxlabel("Class of C3, from $c=-3$ to $c=3$", fontsize=STYLE["axes.labelsize"])
+    order = [lab.index(x) for x in sorted(lab, key=lambda x: (not x.startswith("Runs"), not x.startswith("Class"),
+                                                               x.startswith("C7")))]
+    leg = fig.legend([h[i] for i in order], [lab[i] for i in order], loc="outside upper center", ncol=3)
+    for lh in leg.legend_handles:
+        if lh.__class__.__name__ == "PathCollection":
+            lh.set_alpha(0.6)
+            lh.set_sizes([6])
+    fig.supxlabel("C3, parameter $c$ of the transformation of the answers", fontsize=STYLE["axes.labelsize"])
     _save(fig, P, "fig_shifts_companion.pdf", plt)
 
 
