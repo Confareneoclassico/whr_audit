@@ -33,3 +33,8 @@ paper/*
 # generated from pinned public files at run time
 data/derived/
 outputs/
+
+# test-coverage data
+.coverage
+.coverage.*
+htmlcov/
