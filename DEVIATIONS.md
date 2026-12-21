@@ -1,6 +1,6 @@
 # Deviations from the protocol
 
-Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). The analysis code was deposited on 15 December 2026 (doi:10.5281/zenodo.25232437, commit 98bd548). A change to the code after that date that bears on an analysis is recorded here as a deviation, and code added only to make a report that the protocol asks for is listed apart, below the deviations. Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible.
+Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). The analysis code was deposited on 15 December 2026 (doi:10.5281/zenodo.25232437, commit 98bd548). A change to the code after that date that bears on an analysis is recorded here as a deviation, and code added only to make a report that the protocol asks for is listed apart, below the deviations. Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible. The code with every change recorded here was deposited on Zenodo as version 1.0.2 on 21 December 2026 (doi:10.5281/zenodo.25482662).
 
 | Date | Deviation | Reason | Affects |
 |---|---|---|---|
