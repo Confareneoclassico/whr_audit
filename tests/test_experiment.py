@@ -53,6 +53,22 @@ def test_published_decomposition(S):
     assert o["Y7"][0] == 20
 
 
+def test_published_ranges_of_ranks(monkeypatch, tmp_path):
+    d = whr.current()
+    t = whr.rank_ranges(d)
+    assert len(t) == 147 and t.iso3.tolist() == d.iso3.tolist()
+    assert (t.iloc[0].range_lo, t.iloc[0].range_hi) == (1, 1)            # Finland alone at the top
+    assert ((t.range_lo <= t["rank"]) & (t["rank"] <= t.range_hi)).all()
+    # a transcription that disagrees with the data for Figure 2.1, or a range without its rank, is refused
+    src = (whr.EXTERNAL / "whr2026_rank_ranges.csv").read_text(encoding="utf-8")
+    monkeypatch.setattr(whr, "EXTERNAL", tmp_path)
+    for old, new in [("2,2,4,Iceland,7.540", "2,2,4,Iceland,7.541"), ("1,1,1,Finland", "1,2,3,Finland")]:
+        assert old in src
+        (tmp_path / "whr2026_rank_ranges.csv").write_text(src.replace(old, new), encoding="utf-8")
+        with pytest.raises(ValueError):
+            whr.rank_ranges(d)
+
+
 def test_published_table20_shares(S):
     C = ex.decomp_config(S, 0, 0)
     E = S.betas[0] * (C.x - C.anchors[0])

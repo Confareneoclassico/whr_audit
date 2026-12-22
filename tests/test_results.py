@@ -30,7 +30,8 @@ STAND_IN = {
         r"\subsection{Calibration}\label{sec:res_calibration} Table~\ref{tab:tau}, Tables~\ref{tab:mode} and~\ref{tab:offsets}, "
         r"$\tau=\fact{tau:all:tau}$, Finland \fact{rank:FIN:median}, \fact{idx:main:Y1:ST:X5} and \fact{shift:main:Y10:X9:2}.",
         r"\input{tables/tab_tau}",
-        r"\subsection{Uncertainty}\label{sec:res_ua} Table~\ref{tab:ua}, Figures~\ref{fig:distributions} and~\ref{fig:ranks}, Tables~\ref{tab:ranks_top} and~\ref{tab:ranks_all}.",
+        (r"\subsection{Uncertainty}\label{sec:res_ua} Table~\ref{tab:ua}, Figures~\ref{fig:distributions} and~\ref{fig:ranks}, Tables~\ref{tab:ranks_top} and~\ref{tab:ranks_all}. "
+         r"Published ranges: median width \fact{whrrange:width:median}, \fact{whrrange:inside} inside."),
         r"\input{tables/tab_ua}",
         r"\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig_distributions.pdf}\caption{Distributions.}\label{fig:distributions}\end{figure}",
         r"\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig_ranks.pdf}\caption{Ranks. \factRankNamed}\label{fig:ranks}\end{figure}",
@@ -109,7 +110,11 @@ def test_results_document(tmp_path):
     assert not (paper / "results.tex").exists()
     D = results.data_facts(results.Outputs(out))
     assert {"tau:all:tau", "ua:Y1:median", "rank:FIN:pfirst", "hyp:H5:diff", "comp:GFS:yc1", "idx:main:Y1:ST:X5",
-            "otpart:Y10:X9:loc", "shift:main:Y10:X9:2", "shift:main:Y1:X3:last", "agree:main:Y1:ST-delta"} <= set(D)
+            "otpart:Y10:X9:loc", "shift:main:Y10:X9:2", "shift:main:Y1:X3:last", "agree:main:Y1:ST-delta",
+            "whrrange:width:median", "whrrange:inside"} <= set(D)
+    assert D["whrrange:width:median"] == "18"     # the published ranges do not depend on the runs
+    ranks_all = (paper / "tables" / "tab_ranks_all.tex").read_text()
+    assert "WHR range" in ranks_all and "Finland & 1 & 1--1 &" in ranks_all
     assert "\\factdef{tau:all:tau}{" + D["tau:all:tau"] + "}" in (paper / "facts.tex").read_text()
     assert "\\beyondtrue" in (paper / "facts.tex").read_text()
     tables = {p.stem for p in (paper / "tables").glob("*.tex")}

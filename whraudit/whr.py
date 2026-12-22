@@ -84,6 +84,24 @@ def current(p=None):
     return d
 
 
+def rank_ranges(d=None):
+    """The ranges of ranks that WHR 2026 prints beside each rank in Figure 2.1:
+    confidence intervals for the rank given the sampling error of all the means
+    (Mogstad et al. 2024), transcribed in data/external, in published order with
+    the ISO3 code. The transcription must agree with the data for Figure 2.1 in
+    rank, name and score, and each range must contain its own rank."""
+    d = current() if d is None else d
+    t = pd.read_csv(EXTERNAL / "whr2026_rank_ranges.csv", comment="#").sort_values("rank").reset_index(drop=True)
+    if (len(t) != len(d) or not (t["rank"].to_numpy() == d["rank"].to_numpy()).all()
+            or not (t.country.to_numpy() == d.country.to_numpy()).all()
+            or not np.allclose(t.ladder.to_numpy(), d.ladder.round(3).to_numpy(), rtol=0, atol=5e-4)):
+        raise ValueError("whr2026_rank_ranges.csv does not match the data for Figure 2.1")
+    if not ((t.range_lo <= t["rank"]) & (t["rank"] <= t.range_hi)).all():
+        raise ValueError("a published range of ranks does not contain its rank")
+    t["iso3"] = d.iso3.to_numpy()
+    return t[["rank", "iso3", "country", "range_lo", "range_hi"]]
+
+
 def previous_window(p=None):
     """Three-year means of the WHR 2023 window (2020-2022) from the same file."""
     p = panel() if p is None else p

@@ -1,0 +1,153 @@
+# Ranges of ranks of WHR 2026, printed in brackets beside each rank in Figure 2.1 of the report (pages 23-25 of the
+# PDF pinned in data/pins.sha256): confidence intervals for each country's rank that account for the sampling error
+# of all the means, following Mogstad et al. (2024), built so that a range misses the country's true rank with
+# probability at most 5% (endnote 9 of chapter 2). Transcribed on 22 December 2026 from the text of the PDF; the
+# ranks, names and scores (ladder) agree exactly with the data for Figure 2.1, as whraudit.whr.rank_ranges checks.
+rank,range_lo,range_hi,country,ladder
+1,1,1,Finland,7.764
+2,2,4,Iceland,7.540
+3,2,4,Denmark,7.539
+4,2,4,Costa Rica,7.439
+5,5,8,Sweden,7.255
+6,5,8,Norway,7.242
+7,5,8,Netherlands,7.223
+8,5,9,Israel,7.187
+9,8,17,Luxembourg,7.063
+10,9,19,Switzerland,7.018
+11,9,20,New Zealand,6.995
+12,9,24,Mexico,6.972
+13,9,24,Ireland,6.928
+14,9,24,Belgium,6.926
+15,9,25,Australia,6.916
+16,9,26,Kosovo,6.910
+17,10,26,Germany,6.882
+18,11,26,Slovenia,6.868
+19,11,30,Austria,6.845
+20,12,30,Czechia,6.821
+21,12,31,United Arab Emirates,6.821
+22,12,31,Saudi Arabia,6.817
+23,12,30,United States,6.816
+24,15,34,Poland,6.768
+25,16,41,Canada,6.741
+26,18,41,Taiwan Province of China,6.714
+27,10,48,Belize,6.711
+28,19,42,Lithuania,6.704
+29,19,42,United Kingdom,6.694
+30,19,43,Serbia,6.691
+31,24,43,Uruguay,6.635
+32,22,43,Brazil,6.634
+33,24,43,Kazakhstan,6.633
+34,24,43,Romania,6.629
+35,25,45,France,6.586
+36,25,45,Singapore,6.585
+37,25,48,El Salvador,6.578
+38,26,46,Italy,6.574
+39,26,50,Panama,6.547
+40,27,50,Kuwait,6.543
+41,28,49,Spain,6.540
+42,26,50,Guatemala,6.533
+43,34,55,Malta,6.436
+44,34,55,Argentina,6.430
+45,36,55,Viet Nam,6.428
+46,37,55,Estonia,6.410
+47,37,58,Bosnia and Herzegovina,6.381
+48,39,58,Latvia,6.365
+49,30,73,Jamaica,6.305
+50,43,62,Chile,6.302
+51,39,64,Nicaragua,6.301
+52,43,64,Thailand,6.296
+53,43,65,Uzbekistan,6.283
+54,47,65,Slovakia,6.255
+55,43,66,Bahrain,6.254
+56,47,70,Philippines,6.206
+57,47,70,Paraguay,6.198
+58,43,76,Oman,6.197
+59,49,72,Ecuador,6.144
+60,49,72,Montenegro,6.139
+61,49,72,Japan,6.130
+62,49,72,Cyprus,6.126
+63,50,76,Honduras,6.096
+64,49,76,Dominican Republic,6.093
+65,61,80,China,6.074
+66,55,76,Kyrgyzstan,6.049
+67,55,76,Republic of Korea,6.040
+68,54,78,Colombia,6.040
+69,55,78,Portugal,6.029
+70,56,78,Croatia,6.009
+71,55,78,Malaysia,6.005
+72,57,79,Peru,5.974
+73,61,80,Mauritius,5.939
+74,61,80,Hungary,5.937
+75,61,80,Mongolia,5.936
+76,55,89,Trinidad and Tobago,5.905
+77,67,86,Republic of Moldova,5.851
+78,67,86,Bolivia,5.835
+79,70,86,Russian Federation,5.834
+80,73,89,Venezuela,5.756
+81,76,90,Libya,5.731
+82,76,91,North Macedonia,5.719
+83,76,92,Algeria,5.714
+84,76,91,Bulgaria,5.703
+85,76,92,Greece,5.697
+86,76,92,Albania,5.662
+87,79,92,Indonesia,5.617
+88,79,92,Tajikistan,5.591
+89,79,93,Armenia,5.584
+90,79,93,Hong Kong SAR of China,5.569
+91,85,93,Georgia,5.517
+92,83,93,Lao PDR,5.515
+93,91,100,Mozambique,5.336
+94,93,99,Türkiye,5.300
+95,93,101,Iraq,5.212
+96,93,103,Gabon,5.167
+97,93,103,Iran,5.151
+98,93,103,Côte d’Ivoire,5.148
+99,93,103,Nepal,5.147
+100,94,104,Cameroon,5.083
+101,95,104,South Africa,5.009
+102,96,104,Azerbaijan,4.993
+103,96,108,Niger,4.940
+104,100,112,Pakistan,4.868
+105,103,113,Tunisia,4.798
+106,103,114,Nigeria,4.788
+107,102,114,Senegal,4.787
+108,103,114,Namibia,4.781
+109,104,121,State of Palestine,4.694
+110,104,125,Kenya,4.674
+111,104,124,Ukraine,4.658
+112,105,125,Morocco,4.646
+113,105,127,Guinea,4.609
+114,106,127,Mali,4.588
+115,109,127,Ghana,4.554
+116,109,127,India,4.536
+117,109,129,Somalia,4.508
+118,109,130,Uganda,4.491
+119,109,131,Jordan,4.478
+120,110,130,Mauritania,4.473
+121,110,131,Cambodia,4.462
+122,110,131,Congo,4.456
+123,111,131,Burkina Faso,4.455
+124,113,131,Benin,4.393
+125,113,132,Chad,4.385
+126,112,133,Lesotho,4.375
+127,117,133,Bangladesh,4.319
+128,109,130,Gambia,4.306
+129,118,133,Myanmar,4.287
+130,117,133,Liberia,4.280
+131,121,133,Togo,4.277
+132,126,135,Madagascar,4.174
+133,127,138,Zambia,4.106
+134,132,139,Sri Lanka,4.013
+135,132,139,Ethiopia,3.985
+136,133,141,Comoros,3.925
+137,133,141,Eswatini,3.909
+138,133,141,Tanzania,3.902
+139,134,141,Egypt,3.862
+140,136,142,DR Congo,3.761
+141,136,142,Lebanon,3.723
+142,140,145,Yemen,3.532
+143,142,145,Botswana,3.464
+144,142,146,Zimbabwe,3.346
+145,142,146,Malawi,3.284
+146,144,146,Sierra Leone,3.251
+147,147,147,Afghanistan,1.446

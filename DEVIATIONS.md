@@ -1,6 +1,6 @@
 # Deviations from the protocol
 
-Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). The analysis code was deposited on 15 December 2026 (doi:10.5281/zenodo.25232437, commit 98bd548). A change to the code after that date that bears on an analysis is recorded here as a deviation, and code added only to make a report that the protocol asks for is listed apart, below the deviations. Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible. The code with every change recorded here was deposited on Zenodo as version 1.0.2 on 21 December 2026 (doi:10.5281/zenodo.25482662).
+Protocol version 1.0 was frozen on 9 December 2026 (doi:10.5281/zenodo.25015047, tag `prereg-v1.0`). The analysis code was deposited on 15 December 2026 (doi:10.5281/zenodo.25232437, commit 98bd548). A change to the code after that date that bears on an analysis is recorded here as a deviation, and code added only to make a report that the protocol asks for, or a descriptive comparison that it does not plan, is listed apart, below the deviations. Every departure from it is recorded here with its date, reason and the analyses it affects, before the affected results are computed wherever possible. The code with every change recorded here was deposited on Zenodo as version 1.0.2 on 21 December 2026 (doi:10.5281/zenodo.25482662).
 
 | Date | Deviation | Reason | Affects |
 |---|---|---|---|
@@ -16,6 +16,14 @@ Code added after the deposit only to make a report that the protocol asks for. I
 | Date | Report | Reason | Where |
 |---|---|---|---|
 | 19 December 2026 | The Huber fits of X11 that reach the iteration limit are counted, with what completing them would change in the outputs (pipeline.huber_check, scripts/23_huber_check.py). The deposited code did not report them. Found by the debugging pass (DEBUG.md) | The protocol asks for the event to be reported when a model does not converge (Section 8) | Supplementary Material, section on the convergence of the sequential design; no result changes |
+
+## Additions outside the protocol
+
+Descriptive comparisons added after the confirmatory runs that the protocol does not plan. They change no analysis and no result of the protocol, and the paper presents them as outside it.
+
+| Date | Addition | Reason | Where |
+|---|---|---|---|
+| 22 December 2026 | The ranges of ranks that WHR 2026 prints beside each rank in its Figure 2.1, confidence intervals for the rank given the sampling error of all the means (Mogstad et al. 2024), are transcribed into data/external/whr2026_rank_ranges.csv (whr.rank_ranges, which checks them against the data for Figure 2.1) and set beside the 95% intervals of the ranks over the runs: the median width of the ranges, and how many lie within the interval of their country | On reading the manuscript, the WHR team (J. F. Helliwell) pointed out that the paper did not compare its results with these ranges, which it mentioned only in passing | Paper, Results (uncertainty of the ranking); Supplementary Material, table of the ranks of all countries (column "WHR range") |
 
 ## Clarifications made while writing the code
 

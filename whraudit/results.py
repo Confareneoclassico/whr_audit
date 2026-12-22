@@ -299,8 +299,13 @@ def tables(O, P):
     hdr = ["Country", "Published rank", "Median", r"95\% interval", "P(first)", "P(top ten)"]
     table(P, "tab_ranks_top", r"Ranks of the published top 20 over the runs of the experiment: median, 95\% interval, probability of ranking first and of ranking in the top ten. The first ten rows are output Y5.",
           "tab:ranks_top", hdr, rank_rows(rk.sort_values("published").head(20)), "lrrrrr")
-    longtable(P, "tab_ranks_all", rf"Ranks of all {len(rk)} countries over the runs of the experiment, in published order.", "tab:ranks_all", hdr,
-              rank_rows(rk.sort_values("published")), "lrrrrr")
+    # beside each rank, the range of ranks that the WHR publishes (an addition outside the protocol)
+    rr = whr.rank_ranges().set_index("rank")
+    srt = rk.sort_values("published")
+    rows_all = [row[:2] + [f"{int(rr.range_lo[p])}--{int(rr.range_hi[p])}"] + row[2:]
+                for row, p in zip(rank_rows(srt), srt.published.astype(int))]
+    longtable(P, "tab_ranks_all", rf"Ranks of all {len(rk)} countries over the runs of the experiment, in published order. WHR range: the range of ranks that the WHR prints beside each rank in its Figure 2.1, a confidence interval for the rank that reflects sampling error alone.",
+              "tab:ranks_all", hdr[:2] + ["WHR range"] + hdr[2:], rows_all, "lrrrrrr")
     tab_anchors(O, P)
     tab_hypotheses(O, P)
     tab_convergence(O, P)
@@ -1409,7 +1414,8 @@ def data_facts(O):
                                                                    the median standard error of the published means
       mode:{tel,web,setel,seweb}, offset:{ISO3,n,min,max,median}  X6 and X7
       ua:Y:{pub,mean,median,lo,hi,below,above} or ua:Y:{p,plo,phi}   uncertainty of the experiment
-      rank:ISO3:{name,pub,median,lo,hi,pfirst,ptop}, ranks:width:{min,q1,median,q3,max}
+      rank:ISO3:{name,pub,median,lo,hi,pfirst,ptop}, ranks:width:{min,q1,median,q3,max},
+      whrrange:width:{q1,median,q3}, whrrange:inside   the WHR's published ranges of ranks
       hyp:H:...                                                    the five hypotheses
       comp:RUN:{n,yc1,yc1lo,yc1hi,top,toprank,toplo,tophi,yc3,first,pfirst,yc4,yc4lo,yc4hi,pairs}
       idx:RUN:OUTPUT:METRIC:INPUT[:lo|:hi|:3]                       indices (RUN: main, GFS, EVS, ESS, GFSpooled)
@@ -1470,6 +1476,13 @@ def data_facts(O):
     w = rk.rank_hi.astype(int) - rk.rank_lo.astype(int)
     D.update({f"ranks:width:{k}": str(int(round(float(v)))) for k, v in
               [("min", w.min()), ("q1", w.quantile(0.25)), ("median", w.median()), ("q3", w.quantile(0.75)), ("max", w.max())]})
+    # the ranges of ranks that the WHR publishes, beside the intervals over the runs (outside the protocol)
+    rr = whr.rank_ranges().set_index("rank").reindex(rk.published.astype(int))
+    wp = pd.Series(rr.range_hi.to_numpy() - rr.range_lo.to_numpy())
+    inside = int(((rk.rank_lo.to_numpy() <= rr.range_lo.to_numpy()) & (rk.rank_hi.to_numpy() >= rr.range_hi.to_numpy())).sum())
+    D.update({f"whrrange:width:{k}": str(round(float(v))) for k, v in
+              [("q1", wp.quantile(0.25)), ("median", wp.median()), ("q3", wp.quantile(0.75))]})
+    D["whrrange:inside"] = f"all {len(rk)}" if inside == len(rk) else f"{inside} of the {len(rk)}"
     # hypotheses
     H = O.hyp
     for i, st in enumerate(H["H1"]["statistics"]):
