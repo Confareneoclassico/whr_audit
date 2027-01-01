@@ -25,6 +25,10 @@ paper/*
 !paper/manuscript.tex
 !paper/supplement.tex
 !paper/references.bib
+!paper/identity_named.tex
+!paper/identity_anonymous.tex
+!paper/deposits_named.bib
+!paper/deposits_anonymous.bib
 !paper/plainnat-doi.bst
 
 # system

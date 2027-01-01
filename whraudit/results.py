@@ -12,9 +12,11 @@ text that states findings (abstract, Results, Discussion, Conclusions) is kept
 with the results on the author's computer and copied into the paper folder,
 under text/, when write() is given it.
 
-write(out, paper, beyond, text) writes paper/tables/*.tex,
+write(out, paper, beyond, text, edition) writes paper/tables/*.tex,
 paper/figures/*.pdf, paper/facts.tex, copies of the templates and of their
 references, and paper/text/*.tex; compile_paper(paper) compiles both documents.
+The editions (EDITIONS) differ in the identity that the paper carries and in
+its layout, never in a result.
 """
 import datetime
 import json
@@ -33,8 +35,11 @@ from .sensitivity import CRITERIA
 # the templates of the paper and of its Supplementary Material, their shared preamble, their references
 # and the style of the references (plainnat, with the DOIs of data sets and working papers printed too)
 DOCUMENTS = ["manuscript", "supplement"]
-MANUSCRIPT = [Path(__file__).resolve().parents[1] / "paper" / f
-              for f in ("preamble.tex", *(d + ".tex" for d in DOCUMENTS), "references.bib", "plainnat-doi.bst")]
+TEMPLATES = Path(__file__).resolve().parents[1] / "paper"
+MANUSCRIPT = [TEMPLATES / f for f in ("preamble.tex", *(d + ".tex" for d in DOCUMENTS), "references.bib", "plainnat-doi.bst")]
+# the editions of the paper: what identifies the author (the templates identity_<...>.tex and deposits_<...>.bib) and
+# whether the layout is that of a text under review (line numbers, wider line spacing)
+EDITIONS = {"named": ("named", True), "anonymous": ("anonymous", True), "preprint": ("named", False)}
 # the parts of the text that state findings, kept apart from the template
 TEXT_PARTS = ["abstract", "results", "discussion", "conclusions"]
 
@@ -1819,12 +1824,13 @@ def _facts_beyond(O, R):
     return F
 
 # ------------------------------------------------------------------ write
-def write(out, paper, beyond=None, text=None):
+def write(out, paper, beyond=None, text=None, edition="named"):
     """Write the tables, figures and facts of the paper and copy its template;
     beyond, if given, is the folder of the exploratory runs beyond the cap
-    (scripts/60_beyond_the_cap.py), reported in a section of its own, and
-    text the folder of the parts of the text that state findings (TEXT_PARTS,
-    as .tex files), which the template reads from paper/text/."""
+    (scripts/60_beyond_the_cap.py), reported in a section of its own, text the
+    folder of the parts of the text that state findings (TEXT_PARTS, as .tex
+    files), which the template reads from paper/text/, and edition one of
+    EDITIONS."""
     O = Outputs(out)
     P = Path(paper)
     (P / "tables").mkdir(parents=True, exist_ok=True)
@@ -1851,9 +1857,28 @@ def write(out, paper, beyond=None, text=None):
     write_facts(F, P, beyond=bool(R), D=data_facts(O))
     for f in MANUSCRIPT:
         shutil.copyfile(f, P / f.name)
+    write_edition(P, edition)
     if text is not None:
         copy_text(text, P)
     return sorted(str(p.relative_to(P)) for p in P.rglob("*") if p.is_file())
+
+
+def write_edition(paper, edition, date=None):
+    """Give the paper folder the identity and the layout of an edition:
+    identity.tex and deposits.bib, copies of the templates of that identity,
+    and edition.tex. The preprint carries its date (today unless given) and
+    says that it has not been peer reviewed."""
+    identity, review = EDITIONS[edition]
+    P = Path(paper)
+    shutil.copyfile(TEMPLATES / f"identity_{identity}.tex", P / "identity.tex")
+    shutil.copyfile(TEMPLATES / f"deposits_{identity}.bib", P / "deposits.bib")
+    date = date or datetime.datetime.now().astimezone().date()
+    line = "" if review else f"Preprint, {date.day} {date:%B %Y}, not peer reviewed"
+    (P / "edition.tex").write_text(
+        f"% layout of the edition, written by scripts/50_results.py (--edition {edition})\n"
+        f"\\newif\\ifreview\\review{'true' if review else 'false'}\n"
+        f"\\newcommand{{\\paperdate}}{{{line}}}\n"
+        f"\\newcommand{{\\thisjournal}}{{{'this journal' if review else 'Social Indicators Research'}}}\n")
 
 
 def copy_text(text, paper):

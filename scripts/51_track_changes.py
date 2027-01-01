@@ -13,88 +13,19 @@ supplement_diff.pdf, are compiled in a copy of the new build, whose labels
 resolve each document's references to the other.
   python3 -I scripts/51_track_changes.py --old <build> --new <build> --dest <folder> [--latexdiff <script>]
 """
-import argparse
-import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # python3 -I leaves the repository out
+
+import argparse  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from whraudit.latex import expand, flatten, parse_facts  # noqa: E402
+
 DOCUMENTS = ["manuscript", "supplement"]     # the paper and its Supplementary Material
-
-
-def braced(s, i):
-    """Content of the brace group that opens at s[i], and the index after it."""
-    if s[i] != "{":
-        raise ValueError(f"no brace group at {i}: {s[i:i + 30]!r}")
-    depth, j = 0, i
-    while j < len(s):
-        c = s[j]
-        if c == "\\":
-            j += 2
-            continue
-        if c == "{":
-            depth += 1
-        elif c == "}":
-            depth -= 1
-            if depth == 0:
-                return s[i + 1:j], j + 1
-        j += 1
-    raise ValueError("unbalanced braces")
-
-
-def parse_facts(text):
-    """{key: value} of \\factdef{key}{value} and {name: value} of
-    \\newcommand{\\factName}{value}."""
-    keys, macros = {}, {}
-    for m in re.finditer(r"\\factdef(?=\{)", text):
-        k, i = braced(text, m.end())
-        keys[k], _ = braced(text, i)
-    for m in re.finditer(r"\\newcommand\{\\(fact[A-Za-z]+)\}(?=\{)", text):
-        macros[m.group(1)], _ = braced(text, m.end())
-    return keys, macros
-
-
-def expand(text, keys, macros, rounds=3):
-    for _ in range(rounds):
-        out, i = [], 0
-        for m in re.finditer(r"\\fact(?=\{)", text):
-            if m.start() < i:
-                continue
-            k, j = braced(text, m.end())
-            if k not in keys:
-                raise KeyError(f"unknown fact {k}")
-            out += [text[i:m.start()], keys[k]]
-            i = j
-        text = "".join(out) + text[i:]
-        text = re.sub(r"\\(fact[A-Za-z]+)(?![A-Za-z])",
-                      lambda m: macros[m.group(1)] if m.group(1) in macros else m.group(0), text)
-    return text
-
-
-def flatten(build, text):
-    """Inline \\input{...} (but facts) and \\textpart{name}{placeholder}."""
-    def inline(m):
-        name = m.group(1)
-        if name == "facts":
-            return m.group(0)
-        f = build / (name if name.endswith(".tex") else name + ".tex")
-        return flatten(build, f.read_text()) + "\n" if f.exists() else m.group(0)
-    lines = []
-    for line in text.split("\n"):                            # \input in a comment stays as it is
-        k = next((i for i, c in enumerate(line) if c == "%" and (i == 0 or line[i - 1] != "\\")), len(line))
-        lines.append(re.sub(r"\\input\{([^}]*)\}", inline, line[:k]) + line[k:])
-    text = "\n".join(lines)
-    out, i = [], 0
-    for m in re.finditer(r"\\textpart(?=\{)", text):
-        if m.start() < i:
-            continue
-        name, j = braced(text, m.end())
-        todo, j = braced(text, j)
-        f = build / "text" / f"{name}.tex"
-        out += [text[i:m.start()], " " + flatten(build, f.read_text()) + "\n" if f.exists() else r"\todo{" + todo + "}"]
-        i = j
-    return "".join(out) + text[i:]
 
 
 def flat_build(build):

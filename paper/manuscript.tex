@@ -5,19 +5,18 @@
 % preamble.tex. The text that states findings (abstract, Results, Discussion,
 % Conclusions) is kept with the results on the author's computer and copied
 % into text/ by the same script (--text), so this template holds no result and
-% can stay in the repository. References: references.bib.
-% Target journal: Social Indicators Research (first submission, plain format).
+% can stay in the repository. What identifies the author (name, addresses,
+% acknowledgements) is in identity_named.tex, which identity_anonymous.tex
+% replaces in the edition for anonymous review. References: references.bib and,
+% for the study's own deposits, deposits_named.bib or deposits_anonymous.bib.
 \documentclass[11pt,a4paper]{article}
 \input{preamble}
 \externaldocument[][nocite]{supplement}
-\hypersetup{pdftitle={Uncertainty and sensitivity analysis of the World Happiness Report ranking and its six-factor decomposition}, pdfauthor={Samuele Lo Piano}}
+\hypersetup{pdftitle={Uncertainty and sensitivity analysis of the World Happiness Report ranking and its six-factor decomposition}, pdfauthor={\paperauthor}}
 
 \title{Uncertainty and sensitivity analysis of the World Happiness Report ranking and its six-factor decomposition: a preregistered study}
-\author{Samuele Lo Piano\\[4pt]
-\small Faculty of Management and Economics, Gdansk University of Technology, Gdansk, Poland\\
-\small Barcelona School of Management, Universitat Pompeu Fabra, Barcelona, Spain\\
-\small ORCID 0000-0002-2625-483X, samuele.lo.piano@pg.edu.pl}
-\date{}
+\author{\paperauthorblock}
+\date{\paperdate}
 
 \begin{document}
 \maketitle
@@ -29,7 +28,7 @@
 \noindent Keywords: World Happiness Report, life evaluation, ranking, uncertainty analysis, global sensitivity analysis, preregistration
 \end{abstract}
 
-\linenumbers
+\ifreview\linenumbers\fi
 
 % =====================================================================
 \section{Introduction}\label{sec:intro}
@@ -38,7 +37,7 @@ The World Happiness Report (WHR) ranks countries each year by how their resident
 
 Both rest on a chain of choices that another analyst could reasonably make differently. Which question to ask and in which interview mode, how much country-level error to allow besides sampling error, how many years to pool, how to summarise ordinal answers, which benchmark to measure from, which GDP data and which estimator to use, and what to call the importance of a factor are each decided once. The published intervals reflect sampling error alone. The uncertainty that the other choices carry is not shown, and neither is how it divides among them.
 
-Composite indicators come with a well-developed toolkit for such questions. In the construction of composite indicators, uncertainty analysis propagates the analyst's choices to the ranking, and sensitivity analysis apportions the resulting uncertainty among them \citep{saisana2005,oecd2008,saltelli2008}. The robustness assessment that the two make possible is the last of the stages of construction that the editors of this journal ask authors to justify \citep{bartram2024}. It can show that the nominal weights of an index differ from the importance that its components have in the ranking \citep{paruolo2013}, and it can test the narratives behind an index \citep{kuc2020}. The WHR score is a single survey item rather than an aggregate of indicators, but the ranking and the decomposition come from the same kind of chain: a measurement, an aggregation over time and an explanation.
+Composite indicators come with a well-developed toolkit for such questions. In the construction of composite indicators, uncertainty analysis propagates the analyst's choices to the ranking, and sensitivity analysis apportions the resulting uncertainty among them \citep{saisana2005,oecd2008,saltelli2008}. The robustness assessment that the two make possible is the last of the stages of construction that the editors of \thisjournal{} ask authors to justify \citep{bartram2024}. It can show that the nominal weights of an index differ from the importance that its components have in the ranking \citep{paruolo2013}, and it can test the narratives behind an index \citep{kuc2020}. The WHR score is a single survey item rather than an aggregate of indicators, but the ranking and the decomposition come from the same kind of chain: a measurement, an aggregation over time and an explanation.
 
 Several links of this chain have been examined, one at a time. Life evaluations are ordinal answers, and the order of two means can be reversed by an increasing transformation of the scale unless one distribution dominates the other \citep{bondlang2019}. How plausible such transformations are is debated \citep{kaiseroswald2022}, and rankings by medians avoid part of the problem \citep{chen2022}. National rankings change with the question asked \citep{blanchflowerbryson2024,barringtonleigh2025} and with its framing \citep{nilsson2024}, respondents use the scale differently across countries \citep{angelini2014,benjamin2023}, and reported well-being depends on the interview mode \citep{dolankavetsos2016,sarracino2017}, which the Gallup World Poll changed in many countries during the pandemic \citep{gallup2026}. The decomposition depends on the benchmark, on the data that set it and on the estimator. None of the studies we know of propagates these sources together, or apportions the uncertainty of the ranking, or of the decomposition, among them.
 
@@ -155,7 +154,9 @@ Each threshold is treated as uncertain and takes every value of a grid: $r^\ast\
 
 \subsection{Deviations from the protocol}\label{sec:deviations}
 
-Four departures from the protocol are recorded, with their dates and reasons, in the file DEVIATIONS.md of the repository of the analysis on GitHub (\url{https://github.com/Confareneoclassico/whr_audit}), archived on Zenodo \citep{code2026}. The readers of the ESS files were corrected after the code was deposited and before the companion experiment was run, the script of the descriptive table of anchors was made to read the coefficients printed in each edition, after the confirmatory runs every run was continued beyond the cap as an exploratory analysis reported apart (Supplementary Material), and the number of classes of the given-data indices is now computed exactly. The deposited code took one class fewer when $2N$ is a perfect cube, at $N=2^{11}$ and $2^{14}$, which changed only the convergence records at those sample sizes, and these were computed again. The points on which the protocol is silent, such as the interview-mode groups of X4 or the resampling scheme of the survey bootstrap, were settled while the code was written, before any confirmatory result was computed, and are listed in the same record. The WHR's country-year panel could not be shared under Gallup's terms, so the windows of one, two, four and five years that the protocol foresaw for X8 are not used.
+Four departures from the protocol are recorded, with their dates and reasons, in the file DEVIATIONS.md of the repository of the analysis\repositoryaddress, archived on Zenodo \citep{code2026}. The readers of the ESS files were corrected after the code was deposited and before the companion experiment was run, the script of the descriptive table of anchors was made to read the coefficients printed in each edition, after the confirmatory runs every run was continued beyond the cap as an exploratory analysis reported apart (Supplementary Material), and the number of classes of the given-data indices is now computed exactly. The deposited code took one class fewer when $2N$ is a perfect cube, at $N=2^{11}$ and $2^{14}$, which changed only the convergence records at those sample sizes, and these were computed again. The points on which the protocol is silent, such as the interview-mode groups of X4 or the resampling scheme of the survey bootstrap, were settled while the code was written, before any confirmatory result was computed, and are listed in the same record. The WHR's country-year panel could not be shared under Gallup's terms, so the windows of one, two, four and five years that the protocol foresaw for X8 are not used.
+
+A large language model (Claude, Anthropic) was used under the author's direction for coding and writing. The author decided on the design, reviewed the results and the text, and is responsible for both.
 
 % =====================================================================
 \section{Results}\label{sec:results}
@@ -183,11 +184,11 @@ Four departures from the protocol are recorded, with their dates and reasons, in
 
 \paragraph{Data availability.} The data of the WHR, the Penn World Table, the IMF World Economic Outlook and the World Bank classification used here are public \citep{whr2026,pwt2015,imfweo2026,worldbank2026}. The GFS data are available from the Center for Open Science \citep{gfs2026}, waves 1 and 2 without registration and wave 3, until its public release, through a preregistration in the GFS Registry. The ESS and EVS/WVS files are available from their archives after registration. The WHR team's re-estimates are reported in the protocol \citep{protocol2026}. No Gallup World Poll microdata were used.
 
-\paragraph{Code availability.} The analysis code, with the scripts that write every table and figure of this paper and of its Supplementary Material from the outputs of the runs and the record of the deviations from the protocol, is on GitHub (\url{https://github.com/Confareneoclassico/whr_audit}) and archived on Zenodo \citep{code2026}.
+\paragraph{Code availability.} The analysis code, with the scripts that write every table and figure of this paper and of its Supplementary Material from the outputs of the runs and the record of the deviations from the protocol, \codeplace
 
-\paragraph{Acknowledgements.} I thank the World Happiness Report team, and John F. Helliwell and Haifang Huang in particular, for re-estimating the regression of Table 2.1 of the WHR with Venezuela's data treated in three ways, for sharing their replication of the decomposition and for answering my questions about how the ranking and the decomposition are built. The providers of the survey data bear no responsibility for the analyses or interpretations presented here.
+\paperacknowledgements
 
 \bibliographystyle{plainnat-doi}
-\bibliography{references}
+\bibliography{references,deposits}
 
 \end{document}

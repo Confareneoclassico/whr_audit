@@ -11,6 +11,8 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -18,15 +20,15 @@ import pandas as pd
 import pytest
 import synthetic
 
-from whraudit import microdata, pipeline, results, whr
+from whraudit import latex, microdata, pipeline, results, whr
 
 ROOT = Path(__file__).resolve().parents[1]
 
 # a stand-in for the text that states findings, kept on the author's computer: it places the tables and
-# figures of the main text, which the template leaves to the Results
+# figures of the main text, which the template leaves to the Results, each between paragraphs as in the real text
 STAND_IN = {
     "abstract": "Stand-in abstract.",
-    "results": "\n".join([
+    "results": "\n\n".join([
         r"\subsection{Calibration}\label{sec:res_calibration} Table~\ref{tab:tau}, Tables~\ref{tab:mode} and~\ref{tab:offsets}, "
         r"$\tau=\fact{tau:all:tau}$, Finland \fact{rank:FIN:median}, \fact{idx:main:Y1:ST:X5} and \fact{shift:main:Y10:X9:2}.",
         r"\input{tables/tab_tau}",
@@ -46,6 +48,18 @@ STAND_IN = {
     "discussion": "Stand-in discussion.",
     "conclusions": "Stand-in conclusions.",
 }
+
+
+def script_module(name):
+    """A numbered script, whose name is not one that import takes, as a module."""
+    spec = importlib.util.spec_from_file_location("script_" + name[:2], ROOT / "scripts" / name)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def pdf_words(pdf):
+    return subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
 
 
 def run(script, *args):
@@ -149,6 +163,31 @@ def test_results_document(tmp_path):
         assert all("References" in t for t in pdf_text.values())
         # data sets are cited with their DOIs, which plainnat leaves out for @misc entries
         assert r"\doi{10.17605/OSF.IO/3JTZ8}" in (paper / "manuscript.bbl").read_text()
+        # the other editions, and their sources as one file that pdflatex compiles alone: the anonymous one does not
+        # identify the author, and a named build is not taken for an anonymous one
+        src = script_module("52_sources.py")
+        assert "Samuele Lo Piano" in pdf_text["manuscript"].split("Abstract")[0]
+        with pytest.raises(ValueError, match="identifies the author"):
+            src.check_anonymous(paper, latex.single(paper, "manuscript"))
+        for edition, kind in [("anonymous", "paper"), ("preprint", "preprint")]:
+            build = tmp_path / edition
+            shutil.copytree(paper, build)
+            results.write_edition(build, edition)
+            results.compile_paper(build)
+            zipped, pdf = src.sources(build, tmp_path / f"{edition}_sources", kind, "paper")
+            with zipfile.ZipFile(zipped) as z:
+                names = sorted(z.namelist())
+            assert names[-1] == "paper.tex" and all(re.fullmatch(r"Fig\d+\.pdf", n) for n in names[:-1]), names
+            made = pdf_words(pdf)
+            assert "??" not in made and re.search(r"Tables\s+S1\s+and\s+S2", made)
+            first = made.split("Abstract")[0]
+            if edition == "anonymous":
+                assert len(names) == 4 and made == pdf_words(build / "manuscript.pdf")
+                assert "Lo Piano" not in first and "withheld for anonymous review" in made and "I thank" not in made
+                assert src.identifying((build / "supplement.tex").read_text() + pdf_words(build / "supplement.pdf")) == []
+            else:
+                assert "Samuele Lo Piano" in first and "not peer reviewed" in first and "I thank" in made
+                assert made.count("\nReferences\n") == 1 and "Supplementary Material" in made.split("\nReferences\n")[1]
     if shutil.which("latexmk") and shutil.which("latexdiff"):
         # track changes against a copy with one fact and one word changed (scripts/51_track_changes.py)
         new = tmp_path / "paper_new"
@@ -157,9 +196,7 @@ def test_results_document(tmp_path):
         m = re.search(r"\\newcommand\{\\factM\}\{(\d+)\}", facts)
         (new / "facts.tex").write_text(facts.replace(m.group(0), m.group(0).replace(m.group(1), str(int(m.group(1)) + 1))))
         (new / "text" / "results.tex").write_text((new / "text" / "results.tex").read_text() + "\nAn added sentence.\n")
-        spec = importlib.util.spec_from_file_location("tc", ROOT / "scripts" / "51_track_changes.py")
-        tc = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(tc)
+        tc = script_module("51_track_changes.py")
         pdfs = tc.track_changes(paper, new, tmp_path / "diff")
         assert [p.name for p in pdfs] == ["manuscript_diff.pdf", "supplement_diff.pdf"]
         assert all(p.stat().st_size > 0 for p in pdfs)
@@ -172,7 +209,7 @@ def test_results_document(tmp_path):
         shutil.copytree(paper, old)
         body = (old / "supplement.tex").read_text().split("\\begin{document}", 1)[1]
         (old / "manuscript.tex").write_text((old / "manuscript.tex").read_text().replace(
-            "\\end{document}", body.replace("\\linenumbers\n", "", 1)))
+            "\\end{document}", body.replace("\\ifreview\\linenumbers\\fi\n", "", 1)))
         (old / "supplement.tex").unlink()
         parts = tc.flat_build(old)
         assert sorted(parts) == ["manuscript", "supplement"]
@@ -206,3 +243,36 @@ def test_phrases():
     assert results.and_list(["a", "b", "c"]) == "a, b and c"
     assert results.join_groups(["x of a and b", "y of c"]) == "x of a and b, and y of c"
     assert results.f(-0.1234, 3) == "$-$0.123" and results.f(np.nan) == "--"
+
+
+def test_editions_differ_in_identity_and_layout_only(tmp_path):
+    for edition in results.EDITIONS:
+        (tmp_path / edition).mkdir()
+        results.write_edition(tmp_path / edition, edition, date(2027, 1, 1))
+    macros = {e: set(re.findall(r"\\newcommand\{(\\[A-Za-z]+)\}", (tmp_path / e / "identity.tex").read_text())) for e in results.EDITIONS}
+    keys = {e: re.findall(r"@misc\{(\w+),", (tmp_path / e / "deposits.bib").read_text()) for e in results.EDITIONS}
+    assert macros["named"] == macros["anonymous"] == macros["preprint"] and len(macros["named"]) == 9
+    assert keys["named"] == keys["anonymous"] == keys["preprint"] == ["protocol2026", "registration2026", "code2026"]
+    src = script_module("52_sources.py")
+    for f in ("identity.tex", "deposits.bib"):
+        assert src.identifying((tmp_path / "named" / f).read_text()) != []
+        assert src.identifying((tmp_path / "anonymous" / f).read_text()) == []
+    assert "\\reviewtrue" in (tmp_path / "anonymous" / "edition.tex").read_text()
+    layout = (tmp_path / "preprint" / "edition.tex").read_text()
+    assert "\\reviewfalse" in layout and "Preprint, 1 January 2027, not peer reviewed" in layout
+    # outside these files the templates do not identify the author
+    shared = "".join(f.read_text() for f in results.MANUSCRIPT if f.suffix == ".tex")
+    assert src.identifying(shared) == []
+
+
+def test_one_source_of_a_document():
+    assert latex.strip_comments("a % b\n% c\n  % d\n5\\% e\nf%") == "a %\n5\\% e\nf%"
+    aux = r"\gdef\newlabel#1#2{\newlabelxx{#1}#2}" + "\n" + r"\newlabel{tab:x}{{S3}{4}{A {nested} title}{table.S3}{}}"
+    assert latex.labels(aux) == {"tab:x": "S3"}
+    text = r"Tables~\ref{tab:x} and~\ref{tab:y}"
+    assert latex.single_references(text, {"tab:y": "2"}, {"tab:x": "S3"}) == r"Tables~S3 and~\ref{tab:y}"
+    with pytest.raises(KeyError):
+        latex.single_references(r"\ref{tab:z}", {"tab:y": "2"}, {"tab:x": "S3"})
+    shown, names = latex.rename_figures(r"\includegraphics[width=1cm]{figures/b.pdf} \includegraphics{figures/a.pdf}")
+    assert shown == r"\includegraphics[width=1cm]{Fig1.pdf} \includegraphics{Fig2.pdf}"
+    assert names == {"figures/b.pdf": "Fig1.pdf", "figures/a.pdf": "Fig2.pdf"}

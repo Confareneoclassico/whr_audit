@@ -5,10 +5,18 @@ import importlib.util
 from pathlib import Path
 
 import numpy as np
+import pytest
 
-from whraudit import whr
+from whraudit import pipeline, whr
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def parsed_gallup_table():
+    """The checks read the parsed table of the interview modes, which the
+    pipeline writes to data/derived/ when it first needs it."""
+    pipeline.gallup_country_years()
 
 
 def _load(name):

@@ -8,9 +8,14 @@ their shared paper/preamble.tex and of paper/references.bib, and, given
 discussion.tex, conclusions.tex) under <paper>/text/. It reports the tables
 and figures that neither document reads, or that they read twice, and
 compiles both with latexmk when asked (manuscript.pdf, supplement.pdf). The
-paper folder and the text hold results from GFS wave 3, so they stay on the
-author's computer like the output folder.
-  python3 -I scripts/50_results.py --out <output folder> --paper <folder> [--beyond <folder>] [--text <folder>] [--compile]
+edition sets the identity that the paper carries and its layout: named (the
+default, with line numbers), anonymous (for anonymous review: no author, no
+acknowledgements, the study's own deposits cited without their addresses) or
+preprint (named, without line numbers). The paper folder and the text hold
+results from GFS wave 3, so they stay on the author's computer like the
+output folder.
+  python3 -I scripts/50_results.py --out <output folder> --paper <folder> [--beyond <folder>] [--text <folder>]
+                                   [--edition named|anonymous|preprint] [--compile]
 """
 import sys
 from pathlib import Path
@@ -27,9 +32,10 @@ if __name__ == "__main__":
     p.add_argument("--paper", required=True, type=Path, help="folder for the paper")
     p.add_argument("--beyond", type=Path, help="folder of the exploratory runs beyond the cap (scripts/60), if any")
     p.add_argument("--text", type=Path, help="folder of the parts of the text that state findings, if any")
+    p.add_argument("--edition", choices=sorted(results.EDITIONS), default="named", help="identity and layout of the paper")
     p.add_argument("--compile", action="store_true", help="compile manuscript.tex and supplement.tex with latexmk")
     a = p.parse_args()
-    for f in results.write(a.out, a.paper, a.beyond, a.text):
+    for f in results.write(a.out, a.paper, a.beyond, a.text, a.edition):
         print(f)
     missing, twice = results.placement(a.paper)
     if missing:

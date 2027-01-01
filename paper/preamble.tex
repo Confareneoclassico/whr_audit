@@ -22,7 +22,11 @@
 \renewcommand{\arraystretch}{1.15}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \setlength{\emergencystretch}{3em}
-\onehalfspacing
+% who wrote the paper and where its deposits are (identity.tex, a copy of identity_named.tex or
+% identity_anonymous.tex) and its layout (edition.tex): both written by scripts/50_results.py (--edition)
+\input{identity}
+\input{edition}
+\ifreview\onehalfspacing\fi
 \input{facts}
 \newcommand{\todo}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #1}}\par}
 % a part of the text that states findings, if the paper folder has it
